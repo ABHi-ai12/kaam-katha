@@ -1,0 +1,38 @@
+# Dependencies & build output
+node_modules
+.next
+out
+
+# Local runtime SQLite DB & user receipt uploads (never commit runtime data)
+data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Secrets & environment overrides
+.env
+.env.*
+!.env.example
+
+# Generated bundles, typecheck caches & logs
+prisma/seed.cjs
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+*.log
+tmp-*
+test-*
+coverage
+
+# Local tooling / internal artifacts (keep repository focused on source & deliverables)
+.planning
+.hallmark
+.playwright-mcp
+playwright-report
+test-results
+
+# OS junk
+.DS_Store
+Thumbs.db
