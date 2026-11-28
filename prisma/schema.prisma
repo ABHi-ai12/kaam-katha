@@ -1,0 +1,114 @@
+// KaamKatha SQLite schema — five core tables with integer rupee accounting
+// Money fields (wageAgreed, amountReceived, advanceAmount, materialCost, totalAmount, paidAmount)
+// are stored strictly as integer INR rupees (Int) to prevent floating-point drift.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Worker {
+  id            String    @id @default(cuid())
+  fullName      String    @map("full_name")
+  phone         String?
+  primaryTrade  String    @map("primary_trade")
+  city          String?
+  upiId         String?   @map("upi_id")
+  publicSlug    String    @unique @map("public_slug")
+  publicEnabled Boolean   @default(true) @map("public_enabled")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  employers Employer[]
+  workLogs  WorkLog[]
+  invoices  Invoice[]
+
+  @@map("workers")
+}
+
+model Employer {
+  id          String  @id @default(cuid())
+  workerId    String  @map("worker_id")
+  name        String
+  phone       String?
+  defaultSite String? @map("default_site")
+
+  worker   Worker    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  workLogs WorkLog[]
+  invoices Invoice[]
+
+  @@index([workerId])
+  @@map("employers")
+}
+
+model WorkLog {
+  id             String   @id @default(cuid())
+  workerId       String   @map("worker_id")
+  employerId     String?  @map("employer_id")
+  invoiceId      String?  @map("invoice_id")
+  workDate       String   @map("work_date")
+  taskSummary    String   @map("task_summary")
+  skillsJson     String   @default("[]") @map("skills_json")
+  hoursWorked    Float    @default(0) @map("hours_worked")
+  location       String?
+  wageAgreed     Int      @map("wage_agreed")
+  amountReceived Int      @default(0) @map("amount_received")
+  advanceAmount  Int      @default(0) @map("advance_amount")
+  materialCost   Int      @default(0) @map("material_cost")
+  materialsNote  String?  @map("materials_note")
+  deductMaterial Boolean  @default(false) @map("deduct_material")
+  rawTranscript  String   @map("raw_transcript")
+  recordedAt     DateTime @default(now()) @map("recorded_at")
+
+  worker      Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  employer    Employer?    @relation(fields: [employerId], references: [id], onDelete: SetNull)
+  invoice     Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@index([workerId, workDate(sort: Desc), recordedAt(sort: Desc), id(sort: Desc)])
+  @@index([employerId])
+  @@index([invoiceId])
+  @@map("work_logs")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  workerId      String   @map("worker_id")
+  employerId    String   @map("employer_id")
+  invoiceNumber String   @unique @map("invoice_number")
+  totalAmount   Int      @map("total_amount")
+  paidAmount    Int      @default(0) @map("paid_amount")
+  status        String   @default("unpaid")
+  reminderText  String?  @map("reminder_text")
+  disputeNote   String?  @map("dispute_note")
+  issuedAt      DateTime @default(now()) @map("issued_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  worker      Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  employer    Employer     @relation(fields: [employerId], references: [id], onDelete: Restrict)
+  workLogs    WorkLog[]
+  attachments Attachment[]
+
+  @@index([workerId, status, issuedAt(sort: Desc), id(sort: Desc)])
+  @@index([employerId])
+  @@map("invoices")
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  workLogId  String?  @map("work_log_id")
+  invoiceId  String?  @map("invoice_id")
+  fileUrl    String   @map("file_url")
+  caption    String?
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  workLog WorkLog? @relation(fields: [workLogId], references: [id], onDelete: Cascade)
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([workLogId])
+  @@index([invoiceId])
+  @@map("attachments")
+}
