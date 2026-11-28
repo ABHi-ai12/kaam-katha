@@ -9,10 +9,14 @@ import {
   ExternalLink,
   Lock,
   MessageCircle,
+  Mic,
   ReceiptIndianRupee,
+  Search,
+  Square,
   X,
 } from "lucide-react";
 import { formatDateDisplayIST, formatINR } from "@/lib/money";
+import { useVoiceDictation } from "@/lib/useVoiceDictation";
 import type {
   EmployerDto,
   InvoiceDto,
@@ -39,9 +43,9 @@ interface InvoiceReminderTabProps {
 }
 
 const STATUS_FILTERS: Array<{ id: "all" | InvoiceStatus; label: string }> = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All Bills" },
   { id: "unpaid", label: "Unpaid" },
-  { id: "partial", label: "Partially Paid" },
+  { id: "partial", label: "Part Paid" },
   { id: "paid", label: "Paid" },
   { id: "disputed", label: "Disputed" },
 ];
@@ -51,7 +55,7 @@ function statusLabel(status: InvoiceStatus): string {
     case "paid":
       return "Paid";
     case "partial":
-      return "Partially Paid";
+      return "Part Paid";
     case "disputed":
       return "Disputed";
     default:
@@ -73,6 +77,8 @@ export function InvoiceReminderTab({
   onAnnounce,
 }: InvoiceReminderTabProps) {
   const modalRef = useRef<HTMLDialogElement>(null);
+  const workerIdRef = useRef(worker.id);
+  const matchRequestIdRef = useRef(0);
 
   const [voiceInput, setVoiceInput] = useState("");
   const [matchingVoice, setMatchingVoice] = useState(false);
@@ -112,7 +118,21 @@ export function InvoiceReminderTab({
     }
   }, [worker.id, initialInvoices, initialNextCursor, initialHasMore, statusFilter]);
 
+  const billVoice = useVoiceDictation({
+    lang: "en-IN",
+    onTranscriptChange: (text) => setVoiceInput(text),
+    onResultComplete: (finalText) => {
+      setVoiceInput(finalText);
+      void runVoiceMatch(finalText);
+    },
+  });
+
+  const abortBillVoice = billVoice.abort;
+
   useEffect(() => {
+    workerIdRef.current = worker.id;
+    matchRequestIdRef.current += 1;
+    abortBillVoice();
     setSelectedEmployerId(employers[0]?.id ?? "");
     setSelectedLogIds([]);
     setCustomReminderText("");
@@ -121,7 +141,7 @@ export function InvoiceReminderTab({
     setVoiceMatchInfo(null);
     setVoiceMismatchNote(null);
     setStatusFilter("all");
-  }, [worker.id, employers]);
+  }, [worker.id, employers, abortBillVoice]);
 
   // Consume 1-tap handoff from Bol Kar Likhein tab.
   useEffect(() => {
@@ -190,8 +210,10 @@ export function InvoiceReminderTab({
     return `Namaste ${name} ji, aapke kaam ke ₹${selectedTotal.toLocaleString("en-IN")} rupaye baki hain. Kripya suvidha ke anusaar payment kar dein. Dhanyavaad.`;
   }, [selectedEmployer, selectedTotal]);
 
-  async function handleMatchVoiceRequest(event: React.FormEvent) {
-    event.preventDefault();
+  async function runVoiceMatch(inputText: string) {
+    const reqId = ++matchRequestIdRef.current;
+    const activeWorkerId = workerIdRef.current;
+
     setMatchingVoice(true);
     setVoiceMatchInfo(null);
     setVoiceMismatchNote(null);
@@ -202,11 +224,14 @@ export function InvoiceReminderTab({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          transcript: voiceInput,
-          workerId: worker.id,
+          transcript: inputText,
+          workerId: activeWorkerId,
         }),
       });
       const data = (await response.json()) as ParseVoiceResponse & { error?: string };
+      if (reqId !== matchRequestIdRef.current || activeWorkerId !== workerIdRef.current) {
+        return;
+      }
       if (!response.ok) {
         throw new Error(data.error || "Could not match invoice request.");
       }
@@ -237,12 +262,23 @@ export function InvoiceReminderTab({
         );
       }
     } catch (err) {
+      if (reqId !== matchRequestIdRef.current || activeWorkerId !== workerIdRef.current) {
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Matching failed.";
       setVoiceMismatchNote(msg);
       onAnnounce(msg);
     } finally {
-      setMatchingVoice(false);
+      if (reqId === matchRequestIdRef.current) {
+        setMatchingVoice(false);
+      }
     }
+  }
+
+  async function handleMatchVoiceRequest(event: React.FormEvent) {
+    event.preventDefault();
+    billVoice.abort();
+    await runVoiceMatch(voiceInput);
   }
 
   async function handleCreateInvoice(event: React.FormEvent) {
@@ -435,14 +471,20 @@ export function InvoiceReminderTab({
 
   return (
     <section className="section-stack" aria-labelledby="bills-tab-heading">
-      <h2 id="bills-tab-heading" className="section-head">
-        Bill & Yaad Dilaayein
-      </h2>
+      <div>
+        <h2 id="bills-tab-heading" className="section-head">
+          Send Bills &amp; Reminders
+        </h2>
+        <p className="field-help">
+          Speak or type a contractor name and amount to match unbilled logs, generate a PDF bill,
+          and open a pre-filled WhatsApp reminder.
+        </p>
+      </div>
 
       <form className="well-panel section-stack" onSubmit={handleMatchVoiceRequest}>
         <div className="field-group">
           <label className="field-label" htmlFor="invoice-voice-input">
-            Bolein ya likhein kisko bill bhejna hai
+            Speak or type who needs a bill
           </label>
           <input
             id="invoice-voice-input"
@@ -453,17 +495,35 @@ export function InvoiceReminderTab({
             onChange={(event) => setVoiceInput(event.target.value)}
           />
           <p className="field-help">
-            Example bolkar ya Load Sample dabakar turant unbilled kaam match karein.
+            Speak or tap the demo button to automatically select pending logs for that contractor.
           </p>
         </div>
 
         <div className="action-row">
           <button
             type="button"
-            className="pill-btn whitespace-nowrap"
-            onClick={() => setVoiceInput("Ramesh ko ₹2,100 ka bill bhejna hai")}
+            className={`btn ${billVoice.listening ? "btn--recording" : "btn--primary"}`}
+            onClick={() => (billVoice.listening ? billVoice.stop() : billVoice.start())}
+            aria-pressed={billVoice.listening}
           >
-            Sample: Ramesh ₹2,100
+            {billVoice.listening ? (
+              <Square size={16} aria-hidden="true" />
+            ) : (
+              <Mic size={16} aria-hidden="true" />
+            )}
+            <span>{billVoice.listening ? "Stop & Match" : "Speak Bill Request"}</span>
+          </button>
+          <button
+            type="button"
+            className="pill-btn whitespace-nowrap"
+            onClick={() => {
+              const sample = "Ramesh ko ₹2,100 ka bill bhejna hai";
+              billVoice.abort();
+              setVoiceInput(sample);
+              void runVoiceMatch(sample);
+            }}
+          >
+            Demo: ₹2,100 Bill
           </button>
           <button
             type="submit"
@@ -472,11 +532,19 @@ export function InvoiceReminderTab({
             aria-busy={matchingVoice}
           >
             {matchingVoice ? (
-              <progress className="loading-spinner" aria-label="Matching logs" />
-            ) : null}
-            <span>Match Unbilled Logs</span>
+              <progress className="loading-spinner" aria-label="Finding unbilled logs" />
+            ) : (
+              <Search size={16} aria-hidden="true" />
+            )}
+            <span>{matchingVoice ? "Finding…" : "Find Unbilled Logs"}</span>
           </button>
         </div>
+
+        {billVoice.error ? (
+          <p className="field-help field-help--error" role="alert">
+            {billVoice.error}
+          </p>
+        ) : null}
 
         {voiceMatchInfo ? <p className="field-help">{voiceMatchInfo}</p> : null}
         {voiceMismatchNote ? (
@@ -613,7 +681,7 @@ export function InvoiceReminderTab({
             ) : (
               <ReceiptIndianRupee size={18} aria-hidden="true" />
             )}
-            <span>{generating ? "Generating…" : "Confirm & Generate Invoice"}</span>
+            <span>{generating ? "Creating…" : "Create Itemized Bill"}</span>
           </button>
         </div>
       </form>
@@ -634,7 +702,7 @@ export function InvoiceReminderTab({
               download
             >
               <Download size={16} aria-hidden="true" />
-              <span>Download Invoice PDF</span>
+              <span>Download Bill PDF</span>
             </a>
             <a
               className="btn btn--quiet"
@@ -643,7 +711,7 @@ export function InvoiceReminderTab({
               rel="noopener noreferrer"
             >
               <MessageCircle size={16} aria-hidden="true" />
-              <span>WhatsApp Yaad Dilaayein</span>
+              <span>Send WhatsApp Reminder</span>
             </a>
           </div>
         </div>
@@ -782,7 +850,7 @@ export function InvoiceReminderTab({
                     download
                   >
                     <Download size={16} aria-hidden="true" />
-                    <span>Download Invoice PDF</span>
+                    <span>Download Bill PDF</span>
                   </a>
                   <a
                     className="btn btn--quiet"
@@ -791,14 +859,14 @@ export function InvoiceReminderTab({
                     rel="noopener noreferrer"
                   >
                     <ExternalLink size={16} aria-hidden="true" />
-                    <span>WhatsApp Yaad Dilaayein</span>
+                    <span>Send WhatsApp Reminder</span>
                   </a>
                   <button
                     type="button"
                     className="btn btn--primary"
                     onClick={() => openPaymentModal(inv, "payment")}
                   >
-                    Record Payment / Dispute
+                    Update Paid / Dispute
                   </button>
                 </div>
 
@@ -924,14 +992,14 @@ export function InvoiceReminderTab({
                       )
                     }
                   >
-                    + ₹500 Received
+                    + ₹500 Paid
                   </button>
                   <button
                     type="button"
                     className="btn btn--quiet"
                     onClick={() => setPaidAmountInput(String(activeModalInvoice.totalAmount))}
                   >
-                    Full Payment ({formatINR(activeModalInvoice.totalAmount)})
+                    Full {formatINR(activeModalInvoice.totalAmount)}
                   </button>
                 </div>
               </div>
@@ -954,7 +1022,7 @@ export function InvoiceReminderTab({
                 <div className="action-row">
                   <label className="btn btn--quiet" htmlFor="dispute-proof-upload">
                     <Camera size={16} aria-hidden="true" />
-                    <span>{disputeAttachmentUrl ? "Proof Uploaded" : "Upload Proof Photo"}</span>
+                    <span>{disputeAttachmentUrl ? "Proof Uploaded" : "Attach Proof Photo"}</span>
                   </label>
                   <input
                     id="dispute-proof-upload"
@@ -990,8 +1058,8 @@ export function InvoiceReminderTab({
                   {modalBusy
                     ? "Confirming…"
                     : modalMode === "payment"
-                      ? "Confirm Payment Update"
-                      : "Save Dispute Status"}
+                      ? "Save Payment Update"
+                      : "Save Dispute Report"}
                 </span>
               </button>
               <button

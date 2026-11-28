@@ -8,6 +8,292 @@ import type {
 export const UNCLEAR_VOICE_MESSAGE =
   "Awaaz ya text saaf samajh nahi aaya. Kripya dobara boliye ya details type karein.";
 
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+const DEVANAGARI_DIGITS: Record<string, string> = {
+  "०": "0",
+  "१": "1",
+  "२": "2",
+  "३": "3",
+  "४": "4",
+  "५": "5",
+  "६": "6",
+  "७": "7",
+  "८": "8",
+  "९": "9",
+};
+
+const DEVANAGARI_WORD_MAP: Record<string, string> = {
+  आज: "aaj",
+  कल: "kal",
+  परसों: "parso",
+  परसो: "parso",
+  और: "aur",
+  के: "ke",
+  का: "ka",
+  की: "ki",
+  को: "ko",
+  में: "mein",
+  पर: "par",
+  पे: "pe",
+  से: "se",
+  लिए: "liye",
+  नहीं: "nahi",
+  नही: "nahi",
+  बल्कि: "balki",
+  सॉरी: "sorry",
+  है: "hai",
+  हैं: "hain",
+  था: "tha",
+  थे: "the",
+  थी: "thi",
+  मैंने: "maine",
+  हमने: "humne",
+  जी: "ji",
+  किया: "kiya",
+  किये: "kiye",
+  हुआ: "hua",
+  हुई: "hui",
+  हुए: "hue",
+  बने: "bante",
+  बनते: "bante",
+  तय: "tay",
+  मिला: "mila",
+  मिले: "mile",
+  मिली: "mili",
+  लिया: "liya",
+  ली: "li",
+  दिया: "diya",
+  खरीदा: "liya",
+  लगाया: "lagaya",
+  खींची: "kheenchi",
+  खींचा: "kheencha",
+  धोया: "dhoya",
+  बनाया: "banaya",
+  भेजना: "bhejna",
+  भेजो: "bhejo",
+  भेज: "bhej",
+  घंटे: "ghante",
+  घन्टे: "ghante",
+  घंटा: "ghanta",
+  रुपये: "rupaye",
+  रुपए: "rupaye",
+  रुपया: "rupaye",
+  रुपैया: "rupaye",
+  एडवांस: "advance",
+  अग्रिम: "advance",
+  पेमेंट: "payment",
+  मजदूरी: "majdoori",
+  मज़दूरी: "majdoori",
+  दिहाड़ी: "dihadi",
+  बाकी: "baki",
+  बकाया: "bakaya",
+  खर्च: "kharch",
+  खर्चा: "kharcha",
+  सामान: "saman",
+  मटेरियल: "material",
+  बिल: "bill",
+  इनवॉइस: "invoice",
+  रिमाइंडर: "reminder",
+  याद: "yaad",
+  दिलाना: "dilana",
+  दिलाओ: "dilao",
+  ठेकेदार: "thekedar",
+  कॉन्ट्रैक्टर: "contractor",
+  बिल्डर्स: "builders",
+  साइट: "site",
+  फ्लैट: "flat",
+  कमरे: "kamre",
+  कमरा: "room",
+  घर: "ghar",
+  दीवार: "wall",
+  छत: "ceiling",
+  पुट्टी: "putty",
+  प्राइमर: "primer",
+  पेंट: "paint",
+  पेंटिंग: "painting",
+  वायरिंग: "wiring",
+  रोलर: "roller",
+  ब्रश: "brush",
+  सैंडपेपर: "sandpaper",
+  टेप: "tape",
+  पेट्रोल: "petrol",
+  सीमेंट: "cement",
+  एक: "ek",
+  दो: "do",
+  तीन: "teen",
+  चार: "char",
+  पांच: "paanch",
+  पाँच: "paanch",
+  छह: "chhe",
+  छे: "chhe",
+  सात: "saat",
+  आठ: "aath",
+  नौ: "nau",
+  दस: "das",
+  ग्यारह: "gyarah",
+  बारह: "barah",
+  तेरह: "terah",
+  चौदह: "chaudah",
+  पंद्रह: "pandrah",
+  पन्द्रह: "pandrah",
+  सोलह: "solah",
+  सत्रह: "satrah",
+  अठारह: "atharah",
+  उन्नीस: "unnis",
+  बीस: "bees",
+  पच्चीस: "pachis",
+  तीस: "tees",
+  चालीस: "chalis",
+  पचास: "pachas",
+  साठ: "saath",
+  सत्तर: "sattar",
+  अस्सी: "assi",
+  नब्बे: "nabbe",
+  सौ: "sau",
+  हजार: "hazaar",
+  हज़ार: "hazaar",
+  लाख: "lakh",
+  डेढ़: "dedh",
+  ढाई: "dhai",
+  सवा: "sava",
+  साढ़े: "sadhe",
+  साढे: "sadhe",
+  आधा: "aadha",
+};
+
+const DEVANAGARI_VOWELS: Record<string, string> = {
+  अ: "a",
+  आ: "a",
+  इ: "i",
+  ई: "i",
+  उ: "u",
+  ऊ: "u",
+  ऋ: "ri",
+  ए: "e",
+  ऐ: "ai",
+  ओ: "o",
+  औ: "au",
+};
+
+const DEVANAGARI_MATRAS: Record<string, string> = {
+  "ा": "a",
+  "ि": "i",
+  "ी": "ee",
+  "ु": "u",
+  "ू": "oo",
+  "ृ": "ri",
+  "े": "e",
+  "ै": "ai",
+  "ो": "o",
+  "ौ": "au",
+  "ॉ": "o",
+  "ॅ": "e",
+};
+
+const DEVANAGARI_CONSONANTS: Record<string, string> = {
+  क: "k",
+  ख: "kh",
+  ग: "g",
+  घ: "gh",
+  ङ: "n",
+  च: "ch",
+  छ: "chh",
+  ज: "j",
+  झ: "jh",
+  ञ: "n",
+  ट: "t",
+  ठ: "th",
+  ड: "d",
+  ढ: "dh",
+  ण: "n",
+  त: "t",
+  थ: "th",
+  द: "d",
+  ध: "dh",
+  न: "n",
+  प: "p",
+  फ: "ph",
+  ब: "b",
+  भ: "bh",
+  म: "m",
+  य: "y",
+  र: "r",
+  ल: "l",
+  व: "v",
+  श: "sh",
+  ष: "sh",
+  स: "s",
+  ह: "h",
+  क़: "q",
+  ख़: "kh",
+  ग़: "g",
+  ज़: "z",
+  फ़: "f",
+  ड़: "d",
+  ढ़: "dh",
+};
+
+function transliterateDevanagariWord(word: string): string {
+  const mapped = DEVANAGARI_WORD_MAP[word];
+  if (mapped) return mapped;
+
+  const chars = Array.from(word);
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!;
+    if (ch === "्") continue;
+    if (ch === "ं" || ch === "ँ") {
+      out += "n";
+      continue;
+    }
+    if (ch === "ः") {
+      out += "h";
+      continue;
+    }
+    if (ch === "़") continue;
+
+    // Combine base consonant + nukta when adjacent
+    let combined = ch;
+    if (chars[i + 1] === "़" && DEVANAGARI_CONSONANTS[`${ch}़`]) {
+      combined = `${ch}़`;
+      i++;
+    }
+
+    const vowel = DEVANAGARI_VOWELS[combined];
+    if (vowel !== undefined) {
+      out += vowel;
+      continue;
+    }
+
+    const cons = DEVANAGARI_CONSONANTS[combined];
+    if (cons !== undefined) {
+      const next = chars[i + 1];
+      if (next === "्") {
+        out += cons;
+        i++;
+      } else if (next && DEVANAGARI_MATRAS[next] !== undefined) {
+        out += cons + DEVANAGARI_MATRAS[next]!;
+        i++;
+      } else {
+        // Omit trailing schwa at word end so रमेश -> ramesh, अनिल -> anil.
+        const isLast = i === chars.length - 1;
+        out += isLast && out.length > 0 ? cons : `${cons}a`;
+      }
+    }
+  }
+  return out;
+}
+
+export function normalizeDevanagariToHinglish(text: string): string {
+  if (!DEVANAGARI_RE.test(text)) return text;
+
+  return text
+    .replace(/[०-९]/g, (d) => DEVANAGARI_DIGITS[d] ?? d)
+    .replace(/[।॥]/g, ". ")
+    .replace(/[\u0900-\u097F]+/g, (word) => transliterateDevanagariWord(word));
+}
+
 const HINDI_UNITS: Record<string, number> = {
   ek: 1,
   do: 2,
@@ -93,7 +379,7 @@ const HINDI_WORD_ALTERNATION = Array.from(HINDI_NUMBER_TOKEN_SET)
 const SINGLE_NUMBER_PATTERN = `(?:(?:₹|rs\\.?|inr)\\s*)?(?:\\d[\\d,]*(?:\\.\\d+)?(?:\\s*k\\b)?|(?:${HINDI_WORD_ALTERNATION})(?:\\s+(?:\\d[\\d,]*(?:\\.\\d+)?|${HINDI_WORD_ALTERNATION}))*)`;
 
 export function parseHindiNumber(phrase: string): number | null {
-  const cleaned = phrase
+  const cleaned = normalizeDevanagariToHinglish(phrase)
     .toLowerCase()
     .replace(/₹|rs\.?|inr/gi, " ")
     .replace(/(\d),(\d)/g, "$1$2")
@@ -228,7 +514,7 @@ const CORRECTION_RE = new RegExp(
 );
 
 export function resolveMidSentenceCorrections(text: string): string {
-  let result = text;
+  let result = normalizeDevanagariToHinglish(text);
   for (let i = 0; i < 5; i++) {
     let changed = false;
     const next = result.replace(CORRECTION_RE, (full, ...args) => {
@@ -1065,8 +1351,9 @@ export function parseVoiceText(
   todayIST: string = getTodayIST(),
 ): ParseVoiceResponse {
   const rawTranscript = transcript.trim();
+  const scriptNormalized = normalizeDevanagariToHinglish(rawTranscript);
 
-  if (rawTranscript.length < 3 || !SIGNAL_RE.test(rawTranscript)) {
+  if (rawTranscript.length < 3 || !SIGNAL_RE.test(scriptNormalized)) {
     return {
       unclear: true,
       message: UNCLEAR_VOICE_MESSAGE,
@@ -1078,7 +1365,7 @@ export function parseVoiceText(
     };
   }
 
-  const normalized = resolveMidSentenceCorrections(rawTranscript);
+  const normalized = resolveMidSentenceCorrections(scriptNormalized);
   const intent = detectIntent(normalized);
 
   if (intent === "invoice_request") {

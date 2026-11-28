@@ -229,14 +229,14 @@ export function NavigationDrawer({
                 onClick={() => handleSlugAction("regenerate")}
               >
                 <RefreshCw size={16} aria-hidden="true" />
-                <span>Regenerate Link</span>
+                <span>New Random Link</span>
               </button>
             </div>
 
             <div className="action-row">
               <button type="button" className="btn btn--quiet" onClick={handleCopyShareLink}>
                 {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                <span>{copied ? "Link Copied" : "Copy Share Link"}</span>
+                <span>{copied ? "Public Link Copied" : "Copy Public Link"}</span>
               </button>
               <a
                 className="btn btn--quiet"
@@ -245,7 +245,7 @@ export function NavigationDrawer({
                 rel="noopener noreferrer"
               >
                 <ExternalLink size={16} aria-hidden="true" />
-                <span>Open Public Page</span>
+                <span>View Public Page</span>
               </a>
             </div>
 
@@ -256,12 +256,11 @@ export function NavigationDrawer({
 
           <section className="well-panel section-stack" aria-labelledby="drawer-wispr-head">
             <h3 id="drawer-wispr-head" className="sub-head">
-              Wispr Flow Dictation Guide
+              Voice &amp; Wispr Flow Guide
             </h3>
             <p className="field-help">
-              Tap the text box on Bol Kar Likhein, then trigger Wispr Flow on your keyboard to
-              dictate in Hindi or Hinglish. Wispr Flow inserts spoken text directly into the focused
-              field, or you can type manually anytime.
+              Tap Speak &amp; Log to dictate directly with your browser mic in Hinglish or Hindi,
+              or focus the text box and trigger Wispr Flow on your keyboard to insert spoken text.
             </p>
             <p className="field-help">
               Wispr Flow MCP is only optional Notetaker context for developer workflows and does not

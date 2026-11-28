@@ -272,7 +272,7 @@ export function WorkPassportTab({
       <div className="ledger-entry__head">
         <div>
           <h2 id="passport-tab-heading" className="section-head">
-            Mera Kaam Passport
+            Work Passport &amp; History
           </h2>
           <p className="field-help">
             <span>{worker.fullName}</span>
@@ -344,7 +344,7 @@ export function WorkPassportTab({
           ) : (
             <Copy size={16} aria-hidden="true" />
           )}
-          <span>{copiedLink ? "Share Link Copied" : "Copy Share Link"}</span>
+          <span>{copiedLink ? "Public Link Copied" : "Copy Public Link"}</span>
         </button>
         <a
           className="btn btn--quiet"
@@ -353,7 +353,7 @@ export function WorkPassportTab({
           rel="noopener noreferrer"
         >
           <ExternalLink size={16} aria-hidden="true" />
-          <span>Open Public Passport</span>
+          <span>View Public Page</span>
         </a>
       </div>
 
@@ -498,7 +498,7 @@ export function WorkPassportTab({
               </button>
             ) : (
               <button type="button" className="btn btn--primary" onClick={onGoToLog}>
-                Log Work via Voice
+                Speak Your First Entry
               </button>
             )}
           </div>
@@ -547,7 +547,7 @@ export function WorkPassportTab({
                         onClick={() => startQuickEdit(log)}
                       >
                         <Pencil size={15} aria-hidden="true" />
-                        <span>Quick Edit</span>
+                        <span>Edit Entry</span>
                       </button>
                     ) : null}
                   </div>
@@ -720,7 +720,7 @@ export function WorkPassportTab({
                     <div className="action-row">
                       <button type="submit" className="btn btn--primary">
                         <Save size={16} aria-hidden="true" />
-                        <span>Save Edit</span>
+                        <span>Save Changes</span>
                       </button>
                       <button
                         type="button"
@@ -750,7 +750,7 @@ export function WorkPassportTab({
                 {loadingMore ? (
                   <progress className="loading-spinner" aria-label="Loading more logs" />
                 ) : null}
-                <span>{loadingMore ? "Loading…" : "Load More Records"}</span>
+                <span>{loadingMore ? "Loading…" : "Load More Entries"}</span>
               </button>
             </div>
           ) : null}

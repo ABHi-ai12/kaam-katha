@@ -240,7 +240,7 @@ export function AppShell({
             onClick={() => handleSelectTab("log")}
           >
             <Mic size={18} aria-hidden="true" />
-            <span>Bol Kar Likhein</span>
+            <span>Speak &amp; Log</span>
           </button>
 
           <button
@@ -253,7 +253,7 @@ export function AppShell({
             onClick={() => handleSelectTab("passport")}
           >
             <FileCheck2 size={18} aria-hidden="true" />
-            <span>Mera Kaam Passport</span>
+            <span>Work Passport</span>
           </button>
 
           <button
@@ -266,7 +266,7 @@ export function AppShell({
             onClick={() => handleSelectTab("bills")}
           >
             <ReceiptIndianRupee size={18} aria-hidden="true" />
-            <span>Bill & Yaad Dilaayein</span>
+            <span>Bills &amp; WhatsApp</span>
           </button>
         </div>
       </nav>

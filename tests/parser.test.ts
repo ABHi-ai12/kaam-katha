@@ -109,6 +109,37 @@ describe("parseVoiceText", () => {
     expect(res.invoiceRequest?.employerQuery.toLowerCase()).toContain("ramesh");
   });
 
+  it("parses Hindi Devanagari speech recognition output accurately while keeping original rawTranscript", () => {
+    const devanagari =
+      "आज रमेश ठेकेदार के साइट पर 8 घंटे पुट्टी और प्राइमर किया, 900 रुपये बनते हैं, 300 एडवांस मिला, 150 का रोलर लिया।";
+    const res = parseVoiceText(devanagari, FIXED_TODAY);
+
+    expect(res.unclear).toBe(false);
+    expect(res.intent).toBe("work_log");
+    expect(res.rawTranscript).toBe(devanagari);
+    expect(res.workLog?.workDate).toBe(FIXED_TODAY);
+    expect(res.workLog?.employerName.toLowerCase()).toContain("ramesh");
+    expect(res.workLog?.hoursWorked).toBe(8);
+    expect(res.workLog?.wageAgreed).toBe(900);
+    expect(res.workLog?.advanceAmount).toBe(300);
+    expect(res.workLog?.materialCost).toBe(150);
+    expect(res.workLog?.pendingAmount).toBe(600);
+
+    expect(parseHindiNumber("डेढ़ हजार")).toBe(1500);
+    expect(parseHindiNumber("सवा दो हज़ार")).toBe(2250);
+    expect(parseHindiNumber("९००")).toBe(900);
+
+    const hindiBill = parseVoiceText("रमेश को ₹2,100 का बिल भेजना है", FIXED_TODAY);
+    expect(hindiBill.unclear).toBe(false);
+    expect(hindiBill.intent).toBe("invoice_request");
+    expect(hindiBill.invoiceRequest?.requestedAmount).toBe(2100);
+    expect(hindiBill.invoiceRequest?.employerQuery.toLowerCase()).toContain("ramesh");
+
+    const hindiFiller = parseVoiceText("अरे उम्म हेलो", FIXED_TODAY);
+    expect(hindiFiller.unclear).toBe(true);
+    expect(hindiFiller.message).toBe(UNCLEAR_VOICE_MESSAGE);
+  });
+
   it("rejects empty or unparseable gibberish with the calm clarification prompt", () => {
     const empty = parseVoiceText("   ", FIXED_TODAY);
     expect(empty.unclear).toBe(true);

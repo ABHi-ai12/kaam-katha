@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Camera,
@@ -9,9 +9,13 @@ import {
   ReceiptIndianRupee,
   RotateCcw,
   Save,
+  Sparkles,
+  Square,
   Trash2,
+  Volume2,
 } from "lucide-react";
 import { computePendingAmount, formatINR } from "@/lib/money";
+import { speakText, useVoiceDictation, type VoiceLang } from "@/lib/useVoiceDictation";
 import type {
   EmployerDto,
   ParseVoiceResponse,
@@ -38,23 +42,23 @@ interface VoiceWorkLogTabProps {
 
 const SAMPLE_PROMPTS: Array<{ label: string; text: string }> = [
   {
-    label: "Ramesh Putty + Roller",
+    label: "Demo: ₹900 Putty Work",
     text: "Aaj Ramesh thekedar ke site pe 8 ghante putty aur primer kiya, 900 rupaye bante hain, 300 advance mila, 150 ka roller liya.",
   },
   {
-    label: "Alok Dedh Hazaar",
+    label: "Demo: ₹1,500 Wiring",
     text: "Kal Alok Gupta ji ke ghar dedh hazaar mein 2 kamre ki wiring kheenchi, 500 advance mila.",
   },
   {
-    label: "Sharma Sava Do Hazaar",
+    label: "Demo: ₹2,250 Flat Paint",
     text: "Aaj Sharma ji ke flat pe sava do hazaar ka exterior paint kiya, 8 ghante kaam hua.",
   },
   {
-    label: "Ramesh ₹2,100 Bill",
+    label: "Demo: ₹2,100 Bill",
     text: "Ramesh ko ₹2,100 ka bill bhejna hai",
   },
   {
-    label: "Unclear Audio Test",
+    label: "Test Unclear Speech",
     text: "hmm xyz ???",
   },
 ];
@@ -109,6 +113,10 @@ export function VoiceWorkLogTab({
   const wageInputRef = useRef<HTMLInputElement>(null);
   const receivedInputRef = useRef<HTMLInputElement>(null);
 
+  const workerIdRef = useRef(worker.id);
+  const parseRequestIdRef = useRef(0);
+
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>("en-IN");
   const [transcript, setTranscript] = useState("");
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -125,15 +133,101 @@ export function VoiceWorkLogTab({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [savedBanner, setSavedBanner] = useState<WorkLogDto | null>(null);
 
-  function handleLoadSample(text: string) {
+  async function runParse(inputTranscript: string) {
+    const reqId = ++parseRequestIdRef.current;
+    const activeWorkerId = workerIdRef.current;
+
+    setParsing(true);
+    setParseError(null);
+    setSavedBanner(null);
+    setFieldErrors({});
+    setSaveError(null);
+
+    try {
+      const response = await fetch("/api/parse-voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transcript: inputTranscript,
+          workerId: activeWorkerId,
+        }),
+      });
+      const data = (await response.json()) as ParseVoiceResponse & { error?: string };
+      if (reqId !== parseRequestIdRef.current || activeWorkerId !== workerIdRef.current) {
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(data.error || "Voice parsing failed.");
+      }
+      setParseResult(data);
+      if (data.unclear) {
+        setFormState(null);
+        onAnnounce(data.message || "Awaaz ya text saaf samajh nahi aaya.");
+        return;
+      }
+      if (data.intent === "work_log" && data.workLog) {
+        setFormState(toFormState(data.workLog, data.rawTranscript || inputTranscript));
+        onAnnounce("Details extracted. Please review before saving.");
+      } else if (data.intent === "invoice_request") {
+        setFormState(null);
+        onAnnounce("Bill request detected. Tap Go to Bills Tab to review.");
+      }
+    } catch (err) {
+      if (reqId !== parseRequestIdRef.current || activeWorkerId !== workerIdRef.current) {
+        return;
+      }
+      const msg = err instanceof Error ? err.message : "Could not parse input.";
+      setParseError(msg);
+      onAnnounce(msg);
+    } finally {
+      if (reqId === parseRequestIdRef.current) {
+        setParsing(false);
+      }
+    }
+  }
+
+  const voice = useVoiceDictation({
+    lang: voiceLang,
+    onTranscriptChange: (text) => {
+      setTranscript(text);
+      setParseError(null);
+      setSavedBanner(null);
+    },
+    onResultComplete: (finalText) => {
+      setTranscript(finalText);
+      void runParse(finalText);
+    },
+  });
+
+  const abortVoice = voice.abort;
+
+  useEffect(() => {
+    workerIdRef.current = worker.id;
+    parseRequestIdRef.current += 1;
+    abortVoice();
+    setTranscript("");
+    setParseResult(null);
+    setFormState(null);
+    setParseError(null);
+    setSaveError(null);
+    setFieldErrors({});
+    setSavedBanner(null);
+  }, [worker.id, abortVoice]);
+
+  function handleDemoVoice(text: string) {
+    voice.abort();
+    voice.clearError();
     setTranscript(text);
     setParseError(null);
     setSavedBanner(null);
-    onAnnounce("Sample Hinglish text loaded into box");
-    textareaRef.current?.focus();
+    onAnnounce("Demo spoken phrase loaded and extracting details");
+    void runParse(text);
   }
 
   function handleClear() {
+    parseRequestIdRef.current += 1;
+    voice.abort();
+    voice.clearError();
     setTranscript("");
     setParseResult(null);
     setFormState(null);
@@ -181,45 +275,8 @@ export function VoiceWorkLogTab({
 
   async function handleParse(event: React.FormEvent) {
     event.preventDefault();
-    setParsing(true);
-    setParseError(null);
-    setSavedBanner(null);
-    setFieldErrors({});
-    setSaveError(null);
-
-    try {
-      const response = await fetch("/api/parse-voice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transcript,
-          workerId: worker.id,
-        }),
-      });
-      const data = (await response.json()) as ParseVoiceResponse & { error?: string };
-      if (!response.ok) {
-        throw new Error(data.error || "Voice parsing failed.");
-      }
-      setParseResult(data);
-      if (data.unclear) {
-        setFormState(null);
-        onAnnounce(data.message || "Awaaz ya text saaf samajh nahi aaya.");
-        return;
-      }
-      if (data.intent === "work_log" && data.workLog) {
-        setFormState(toFormState(data.workLog, data.rawTranscript || transcript));
-        onAnnounce("Details parsed. Please verify before saving.");
-      } else if (data.intent === "invoice_request") {
-        setFormState(null);
-        onAnnounce("Invoice request detected. Open Bill and Yaad Dilaayein to confirm.");
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not parse input.";
-      setParseError(msg);
-      onAnnounce(msg);
-    } finally {
-      setParsing(false);
-    }
+    voice.abort();
+    await runParse(transcript);
   }
 
   function validateForm(state: EditableWorkFormState): Record<string, string> {
@@ -341,31 +398,92 @@ export function VoiceWorkLogTab({
 
   return (
     <section className="section-stack" aria-labelledby="voice-tab-heading">
-      <h2 id="voice-tab-heading" className="section-head">
-        Bol Kar Likhein
-      </h2>
-
-      <div className="well-panel--accent well-panel section-stack">
-        <div className="action-row">
-          <Mic size={20} aria-hidden="true" />
-          <p>
-            <strong>Wispr Flow se dictate karein ya yahan type karein</strong>
-          </p>
-        </div>
+      <div>
+        <h2 id="voice-tab-heading" className="section-head">
+          Speak &amp; Log Work
+        </h2>
         <p className="field-help">
-          Active worker: <strong>{worker.fullName}</strong> ({worker.primaryTrade})
+          Active worker: <strong>{worker.fullName}</strong> ({worker.primaryTrade}) — Speak what you
+          worked today; client, wage, advance, and materials fill automatically.
         </p>
       </div>
 
+      <div className="voice-hero">
+        <div className="voice-hero__top">
+          <p className="field-label">1. Choose Language &amp; Speak</p>
+          <div className="action-row" role="group" aria-label="Speech recognition language">
+            <button
+              type="button"
+              className="pill-btn"
+              aria-pressed={voiceLang === "en-IN"}
+              onClick={() => setVoiceLang("en-IN")}
+            >
+              Hinglish (en-IN)
+            </button>
+            <button
+              type="button"
+              className="pill-btn"
+              aria-pressed={voiceLang === "hi-IN"}
+              onClick={() => setVoiceLang("hi-IN")}
+            >
+              हिन्दी (hi-IN)
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className={`btn voice-mic-btn ${voice.listening ? "btn--recording" : "btn--primary"}`}
+          onClick={() => (voice.listening ? voice.stop() : voice.start())}
+          aria-pressed={voice.listening}
+        >
+          {voice.listening ? (
+            <Square size={18} aria-hidden="true" />
+          ) : (
+            <Mic size={20} aria-hidden="true" />
+          )}
+          <span>{voice.listening ? "Stop & Extract" : "Tap to Speak Work"}</span>
+        </button>
+
+        {voice.listening ? (
+          <div className="voice-live-line" role="status" aria-live="polite">
+            <span className="voice-live-dot" aria-hidden="true" />
+            <span>
+              Listening ({voiceLang === "hi-IN" ? "Hindi" : "Hinglish"})… Speak naturally, then tap
+              Stop &amp; Extract.
+              {voice.interimText ? ` "${voice.interimText}"` : ""}
+            </span>
+          </div>
+        ) : (
+          <p className="field-help">
+            Speak a work update (e.g. contractor, hours, wage, advance, materials) or a bill request.
+            Prefer Wispr Flow? Tap the text box below and dictate.
+          </p>
+        )}
+
+        {!voice.supported ? (
+          <p className="field-help" role="status">
+            Browser mic speech needs Chrome or Edge. You can still use Wispr Flow, type below, or
+            tap a demo phrase right here.
+          </p>
+        ) : null}
+
+        {voice.error ? (
+          <p className="field-help field-help--error" role="alert">
+            {voice.error}
+          </p>
+        ) : null}
+      </div>
+
       <div className="section-stack">
-        <p className="field-label">Load Sample Hinglish Phrase</p>
+        <p className="field-label">No mic? Tap a sample voice phrase (auto-fills below)</p>
         <div className="action-row">
           {SAMPLE_PROMPTS.map((sample) => (
             <button
               key={sample.label}
               type="button"
               className="pill-btn"
-              onClick={() => handleLoadSample(sample.text)}
+              onClick={() => handleDemoVoice(sample.text)}
             >
               {sample.label}
             </button>
@@ -376,7 +494,7 @@ export function VoiceWorkLogTab({
       <form className="section-stack" onSubmit={handleParse} noValidate>
         <div className="field-group">
           <label className="field-label" htmlFor="voice-transcript">
-            Kaam ki detail bolein ya likhein
+            Spoken / Dictated Note (Editable)
           </label>
           <textarea
             id="voice-transcript"
@@ -388,15 +506,14 @@ export function VoiceWorkLogTab({
             placeholder="08 ghante putty kiya, 900 rupaye tay, 300 advance mila"
           />
           <p className="field-help" id="voice-transcript-help">
-            Hindi, Hinglish, ya English mein client, kaam, ghante, majdoori, advance aur material
-            likhein.
+            Shows what you spoke (or what you type / dictate with Wispr Flow) before saving.
           </p>
         </div>
 
         <div className="action-row">
           <label className="btn btn--quiet" htmlFor="worklog-photo">
             <Camera size={18} aria-hidden="true" />
-            <span>{attachmentUrl ? "Change Site / Receipt Photo" : "Add Site / Receipt Photo"}</span>
+            <span>{attachmentUrl ? "Change Receipt Photo" : "Attach Receipt Photo"}</span>
           </label>
           <input
             id="worklog-photo"
@@ -441,22 +558,25 @@ export function VoiceWorkLogTab({
         <div className="action-row">
           <button
             type="submit"
-            className="btn btn--primary"
+            className="btn btn--quiet"
             disabled={parsing}
             aria-busy={parsing}
           >
             {parsing ? (
-              <progress className="loading-spinner" aria-label="Parsing text" />
+              <progress className="loading-spinner" aria-label="Extracting text" />
             ) : (
-              <Mic size={18} aria-hidden="true" />
+              <Sparkles size={18} aria-hidden="true" />
             )}
-            <span>{parsing ? "Samajh rahe hain…" : "Samjhein / Parse Karein"}</span>
+            <span>{parsing ? "Extracting…" : "Extract From Text"}</span>
           </button>
           <button type="button" className="btn btn--quiet" onClick={handleClear}>
             <RotateCcw size={16} aria-hidden="true" />
-            <span>Clear</span>
+            <span>Clear Box</span>
           </button>
         </div>
+        <p className="field-help">
+          Typed or pasted with Wispr Flow? Click Extract From Text to fill the review card below.
+        </p>
       </form>
 
       {parseError ? (
@@ -480,9 +600,12 @@ export function VoiceWorkLogTab({
             <button
               type="button"
               className="btn btn--quiet whitespace-nowrap"
-              onClick={() => textareaRef.current?.focus()}
+              onClick={() =>
+                voice.supported ? voice.start() : textareaRef.current?.focus()
+              }
             >
-              Dobara Bol / Type Karein
+              <Mic size={16} aria-hidden="true" />
+              <span>Speak Again</span>
             </button>
           </div>
         </div>
@@ -529,7 +652,7 @@ export function VoiceWorkLogTab({
               }
             >
               <ReceiptIndianRupee size={18} aria-hidden="true" />
-              <span>Bill Tab Kholein</span>
+              <span>Go to Bills Tab</span>
             </button>
           </div>
         </div>
@@ -544,11 +667,26 @@ export function VoiceWorkLogTab({
         >
           <div className="ledger-entry__head">
             <h3 id="confirm-record-heading" className="sub-head">
-              Is record ko save karein?
+              Review &amp; Save Entry
             </h3>
-            <span className="status-pill">
-              {parseResult?.source === "llm" ? "AI assisted parse" : "Deterministic parse"}
-            </span>
+            <div className="action-row">
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() =>
+                  speakText(
+                    `${formState.employerName || "Work entry"}, ${formState.taskSummary}, agreed rupees ${formState.wageAgreed || 0}, advance rupees ${formState.advanceAmount || 0}, pending rupees ${livePending}.`,
+                    voiceLang,
+                  )
+                }
+              >
+                <Volume2 size={15} aria-hidden="true" />
+                <span>Hear Summary</span>
+              </button>
+              <span className="status-pill">
+                {parseResult?.source === "llm" ? "AI assisted parse" : "Deterministic parse"}
+              </span>
+            </div>
           </div>
 
           <div className="transcript-box">
@@ -619,7 +757,7 @@ export function VoiceWorkLogTab({
                     setFormState({ ...formState, workDate: formState.suggestedDate })
                   }
                 >
-                  Use Suggested Date ({formState.suggestedDate})
+                  Use {formState.suggestedDate}
                 </button>
               ) : null}
             </div>
@@ -953,7 +1091,7 @@ export function VoiceWorkLogTab({
               ) : (
                 <Save size={18} aria-hidden="true" />
               )}
-              <span>{saving ? "Saving…" : "Save Record"}</span>
+              <span>{saving ? "Saving…" : "Confirm & Save Entry"}</span>
             </button>
           </div>
         </form>
@@ -974,7 +1112,7 @@ export function VoiceWorkLogTab({
               className="btn btn--quiet whitespace-nowrap"
               onClick={onOpenPassport}
             >
-              Kaam Passport Dekhein
+              View in Work Passport
             </button>
           </div>
         </div>
