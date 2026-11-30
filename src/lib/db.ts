@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 
@@ -29,7 +30,11 @@ function resolveDatabaseUrl(): string {
     ensureSqliteDir(process.env.DATABASE_URL);
     return process.env.DATABASE_URL;
   }
-  const baseDir = process.env.DATA_DIR || path.join(process.cwd(), "data");
+  const baseDir =
+    process.env.DATA_DIR ||
+    (process.env.VERCEL
+      ? path.join(os.tmpdir(), "kaamkatha")
+      : path.join(process.cwd(), "data"));
   fs.mkdirSync(baseDir, { recursive: true });
   return `file:${path.join(baseDir, "kaamkatha.db")}`;
 }

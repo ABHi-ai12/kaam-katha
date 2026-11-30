@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -68,6 +69,7 @@ function mimeFromExtension(filename: string): string {
 export function getStorageDir(): string {
   if (process.env.STORAGE_DIR) return process.env.STORAGE_DIR;
   if (process.env.DATA_DIR) return path.join(process.env.DATA_DIR, "uploads");
+  if (process.env.VERCEL) return path.join(os.tmpdir(), "kaamkatha", "uploads");
   return path.join(process.cwd(), "data", "uploads");
 }
 
