@@ -12,6 +12,9 @@ data
 !.env.example
 .planning
 .hallmark
+.playwright-mcp
+playwright-report
+test-results
 prisma/seed.cjs
 tmp-*
 test-*

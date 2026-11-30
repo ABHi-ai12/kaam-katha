@@ -6,7 +6,6 @@ import {
   Camera,
   CheckCircle2,
   Download,
-  ExternalLink,
   Lock,
   MessageCircle,
   Mic,
@@ -43,23 +42,23 @@ interface InvoiceReminderTabProps {
 }
 
 const STATUS_FILTERS: Array<{ id: "all" | InvoiceStatus; label: string }> = [
-  { id: "all", label: "All Bills" },
-  { id: "unpaid", label: "Unpaid" },
-  { id: "partial", label: "Part Paid" },
-  { id: "paid", label: "Paid" },
-  { id: "disputed", label: "Disputed" },
+  { id: "all", label: "Sabhi" },
+  { id: "unpaid", label: "Baki" },
+  { id: "partial", label: "Aadha Mila" },
+  { id: "paid", label: "Poora Mila" },
+  { id: "disputed", label: "Vivad" },
 ];
 
 function statusLabel(status: InvoiceStatus): string {
   switch (status) {
     case "paid":
-      return "Paid";
+      return "Poora Mila";
     case "partial":
-      return "Part Paid";
+      return "Aadha Mila";
     case "disputed":
-      return "Disputed";
+      return "Vivad";
     default:
-      return "Unpaid";
+      return "Baki";
   }
 }
 
@@ -143,7 +142,7 @@ export function InvoiceReminderTab({
     setStatusFilter("all");
   }, [worker.id, employers, abortBillVoice]);
 
-  // Consume 1-tap handoff from Bol Kar Likhein tab.
+  // Consume 1-tap handoff from Kaam Likhein tab.
   useEffect(() => {
     if (!prefill) return;
     setVoiceInput(prefill.query);
@@ -154,7 +153,7 @@ export function InvoiceReminderTab({
       setSelectedLogIds(prefill.workLogIds);
     }
     setVoiceMatchInfo(
-      `Loaded ${prefill.workLogIds.length} unbilled logs from voice request.`,
+      `Voice request se ${prefill.workLogIds.length} bina bill wale kaam load ho gaye.`,
     );
     onConsumePrefill();
   }, [prefill, onConsumePrefill]);
@@ -206,7 +205,7 @@ export function InvoiceReminderTab({
 
   // Keep default Hinglish reminder updated when selection changes (unless user typed custom note).
   const defaultReminderText = useMemo(() => {
-    const name = selectedEmployer?.name || "Contractor";
+    const name = selectedEmployer?.name || "Thekedar";
     return `Namaste ${name} ji, aapke kaam ke ₹${selectedTotal.toLocaleString("en-IN")} rupaye baki hain. Kripya suvidha ke anusaar payment kar dein. Dhanyavaad.`;
   }, [selectedEmployer, selectedTotal]);
 
@@ -233,7 +232,7 @@ export function InvoiceReminderTab({
         return;
       }
       if (!response.ok) {
-        throw new Error(data.error || "Could not match invoice request.");
+        throw new Error(data.error || "Bill request match nahi ho paaya.");
       }
       if (data.unclear) {
         setVoiceMismatchNote(data.message || "Request samajh nahi aaya.");
@@ -251,14 +250,14 @@ export function InvoiceReminderTab({
         setSelectedLogIds(selectableIds);
         setVoiceMatchInfo(
           req.matchedEmployer
-            ? `Matched ${req.matchedEmployer.name}: ${selectableIds.length} unbilled logs totaling ${formatINR(req.unbilledTotal)}.`
-            : `No employer matched "${req.employerQuery}". Choose an employer below.`,
+            ? `${req.matchedEmployer.name} ke liye ${selectableIds.length} bina bill wale kaam mile (kul ${formatINR(req.unbilledTotal)}).`
+            : `${req.employerQuery} naam ka thekedar nahi mila. Neeche list se chunein.`,
         );
         setVoiceMismatchNote(req.amountMismatchNote);
-        onAnnounce("Unbilled logs matched for invoice.");
+        onAnnounce("Bill ke liye kaam match ho gaye.");
       } else {
         setVoiceMismatchNote(
-          "Yeh work log lag raha hai. Bill ke liye employer aur amount bolein, jaise: Ramesh ko ₹2,100 ka bill bhejna hai.",
+          "Yeh naye kaam ki entry lag rahi hai. Bill ke liye thekedar aur rakam bolein, jaise: Ramesh ko ₹2,100 ka bill bhejna hai.",
         );
       }
     } catch (err) {
@@ -284,7 +283,7 @@ export function InvoiceReminderTab({
   async function handleCreateInvoice(event: React.FormEvent) {
     event.preventDefault();
     if (!selectedEmployerId || selectedLogIds.length === 0) {
-      setGenerateError("Kam se kam ek unbilled work log chunein.");
+      setGenerateError("Kam se kam ek bina bill wala kaam chunein.");
       return;
     }
 
@@ -305,7 +304,7 @@ export function InvoiceReminderTab({
       });
       const data = (await response.json()) as { invoice?: InvoiceDto; error?: string } & Partial<InvoiceDto>;
       if (!response.ok) {
-        throw new Error(data.error || "Could not create invoice.");
+        throw new Error(data.error || "Bill nahi ban paaya.");
       }
       const created = data.invoice ?? (data.id ? (data as InvoiceDto) : null);
       if (created) {
@@ -315,9 +314,9 @@ export function InvoiceReminderTab({
       setCustomReminderText("");
       await onDataChanged();
       await fetchInvoices(statusFilter);
-      onAnnounce("Invoice generated and unbilled logs locked.");
+      onAnnounce("Naya bill ban gaya aur chuna gaya kaam lock ho gaya.");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Invoice generation failed.";
+      const msg = err instanceof Error ? err.message : "Bill banane mein dikkat aayi.";
       setGenerateError(msg);
       onAnnounce(msg);
     } finally {
@@ -348,7 +347,7 @@ export function InvoiceReminderTab({
       const response = await fetch(`/api/invoices?${params.toString()}`);
       const data = (await response.json()) as PaginatedResponse<InvoiceDto> & { error?: string };
       if (!response.ok) {
-        throw new Error(data.error || "Could not load invoices.");
+        throw new Error(data.error || "Bills load nahi ho paaye.");
       }
       setInvoices((prev) => {
         if (!append) return data.items;
@@ -358,7 +357,7 @@ export function InvoiceReminderTab({
       setNextCursor(data.nextCursor);
       setHasMore(data.hasMore);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load invoices.";
+      const msg = err instanceof Error ? err.message : "Bills load nahi ho paaye.";
       setInvoicesError(msg);
       onAnnounce(msg);
     } finally {
@@ -392,7 +391,7 @@ export function InvoiceReminderTab({
       });
       const data = (await response.json()) as { fileUrl?: string; error?: string };
       if (!response.ok || !data.fileUrl) {
-        throw new Error(data.error || "Could not upload proof photo.");
+        throw new Error(data.error || "Proof photo upload nahi ho paayi.");
       }
       setDisputeAttachmentUrl(data.fileUrl);
     } catch (err) {
@@ -420,7 +419,7 @@ export function InvoiceReminderTab({
           parsedPaid > activeModalInvoice.totalAmount
         ) {
           throw new Error(
-            `Paid amount 0 se ${formatINR(activeModalInvoice.totalAmount)} ke beech integer hona chahiye.`,
+            `Mila hua paisa 0 se ${formatINR(activeModalInvoice.totalAmount)} ke beech poora number hona chahiye.`,
           );
         }
         body.paidAmount = parsedPaid;
@@ -432,7 +431,7 @@ export function InvoiceReminderTab({
               : "partial";
       } else {
         if (!disputeNoteInput.trim() && !disputeAttachmentUrl) {
-          throw new Error("Dispute note ya photo proof zaroori hai.");
+          throw new Error("Vivad ki wajah ya photo proof zaroori hai.");
         }
         body.status = "disputed";
         body.disputeNote = disputeNoteInput.trim();
@@ -450,7 +449,7 @@ export function InvoiceReminderTab({
       });
       const data = (await response.json()) as { invoice?: InvoiceDto; error?: string } & Partial<InvoiceDto>;
       if (!response.ok) {
-        throw new Error(data.error || "Could not update invoice.");
+        throw new Error(data.error || "Bill update nahi ho paaya.");
       }
 
       const updated = data.invoice ?? (data.id ? (data as InvoiceDto) : null);
@@ -459,7 +458,7 @@ export function InvoiceReminderTab({
       }
       setActiveModalInvoice(null);
       await onDataChanged();
-      onAnnounce("Invoice status confirmed by server.");
+      onAnnounce("Bill ka update save ho gaya.");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Update failed.";
       setModalError(msg);
@@ -473,258 +472,281 @@ export function InvoiceReminderTab({
     <section className="section-stack" aria-labelledby="bills-tab-heading">
       <div>
         <h2 id="bills-tab-heading" className="section-head">
-          Send Bills &amp; Reminders
+          Bill Bhejein
         </h2>
         <p className="field-help">
-          Speak or type a contractor name and amount to match unbilled logs, generate a PDF bill,
-          and open a pre-filled WhatsApp reminder.
+          Thekedar chunein ya bolkar bill banayein aur WhatsApp pe yaad dilaayein.
         </p>
       </div>
 
-      <form className="well-panel section-stack" onSubmit={handleMatchVoiceRequest}>
-        <div className="field-group">
-          <label className="field-label" htmlFor="invoice-voice-input">
-            Speak or type who needs a bill
-          </label>
-          <input
-            id="invoice-voice-input"
-            type="text"
-            className="field-input"
-            placeholder="Ramesh ko ₹2,100 ka bill bhejna hai"
-            value={voiceInput}
-            onChange={(event) => setVoiceInput(event.target.value)}
-          />
-          <p className="field-help">
-            Speak or tap the demo button to automatically select pending logs for that contractor.
-          </p>
-        </div>
-
-        <div className="action-row">
-          <button
-            type="button"
-            className={`btn ${billVoice.listening ? "btn--recording" : "btn--primary"}`}
-            onClick={() => (billVoice.listening ? billVoice.stop() : billVoice.start())}
-            aria-pressed={billVoice.listening}
-          >
-            {billVoice.listening ? (
-              <Square size={16} aria-hidden="true" />
-            ) : (
-              <Mic size={16} aria-hidden="true" />
-            )}
-            <span>{billVoice.listening ? "Stop & Match" : "Speak Bill Request"}</span>
-          </button>
-          <button
-            type="button"
-            className="pill-btn whitespace-nowrap"
-            onClick={() => {
-              const sample = "Ramesh ko ₹2,100 ka bill bhejna hai";
-              billVoice.abort();
-              setVoiceInput(sample);
-              void runVoiceMatch(sample);
-            }}
-          >
-            Demo: ₹2,100 Bill
-          </button>
-          <button
-            type="submit"
-            className="btn btn--quiet"
-            disabled={matchingVoice}
-            aria-busy={matchingVoice}
-          >
-            {matchingVoice ? (
-              <progress className="loading-spinner" aria-label="Finding unbilled logs" />
-            ) : (
-              <Search size={16} aria-hidden="true" />
-            )}
-            <span>{matchingVoice ? "Finding…" : "Find Unbilled Logs"}</span>
-          </button>
-        </div>
-
-        {billVoice.error ? (
-          <p className="field-help field-help--error" role="alert">
-            {billVoice.error}
-          </p>
-        ) : null}
-
-        {voiceMatchInfo ? <p className="field-help">{voiceMatchInfo}</p> : null}
-        {voiceMismatchNote ? (
-          <p className="field-help field-help--error" role="status">
-            {voiceMismatchNote}
-          </p>
-        ) : null}
-      </form>
-
-      <form
-        className="confirm-panel"
-        onSubmit={handleCreateInvoice}
-        aria-labelledby="create-invoice-heading"
-      >
-        <h3 id="create-invoice-heading" className="sub-head">
-          New Itemised Invoice
-        </h3>
-
-        <div className="field-group">
-          <label className="field-label" htmlFor="invoice-employer">
-            Client / Employer
-          </label>
-          <select
-            id="invoice-employer"
-            className="field-select"
-            value={selectedEmployerId}
-            onChange={(event) => {
-              setSelectedEmployerId(event.target.value);
-              setSelectedLogIds([]);
-              setGenerateError(null);
-            }}
-          >
-            {employers.length === 0 ? (
-              <option value="">No employers yet</option>
-            ) : (
-              employers.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.name}
-                  {emp.phone ? ` (${emp.phone})` : ""}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
-
-        <div className="section-stack">
-          <p className="field-label">Select Unbilled Work Logs</p>
-          {unbilledForEmployer.length === 0 ? (
-            <p className="field-help">
-              Is client ke liye koi unbilled work log pending nahi hai.
-            </p>
-          ) : (
-            <div className="ledger-list">
-              {unbilledForEmployer.map((log) => {
-                const checked = selectedLogIds.includes(log.id);
-                const disabled = log.pendingAmount <= 0;
-                return (
-                  <label key={log.id} className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={disabled}
-                      onChange={(event) => {
-                        if (event.target.checked) {
-                          setSelectedLogIds((prev) => [...prev, log.id]);
-                        } else {
-                          setSelectedLogIds((prev) => prev.filter((id) => id !== log.id));
-                        }
-                      }}
-                    />
-                    <span className="flex flex-1 items-center justify-between gap-2 flex-wrap">
-                      <span>
-                        <strong>{log.taskSummary}</strong> ({formatDateDisplayIST(log.workDate)})
-                      </span>
-                      <span className="money-figure">{formatINR(log.pendingAmount)}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-
-          {alreadyInvoicedForEmployer.length > 0 ? (
-            <div className="well-panel section-stack">
-              <p className="field-label">Already Invoiced Logs (Locked against duplicate billing)</p>
-              {alreadyInvoicedForEmployer.map((log) => (
-                <div key={log.id} className="ledger-entry__head">
-                  <span className="field-help">
-                    {log.taskSummary} ({formatDateDisplayIST(log.workDate)})
-                  </span>
-                  <span className="status-pill">
-                    <Lock size={13} aria-hidden="true" />
-                    <span>Already invoiced ({log.invoiceNumber})</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="well-panel section-stack">
-          <div className="ledger-entry__head">
-            <span>Selected Work Logs: {selectedLogs.length}</span>
-            <span className="kpi-value">{formatINR(selectedTotal)}</span>
-          </div>
+      <section className="section-stack" aria-labelledby="create-invoice-heading">
+        <form className="well-panel section-stack" onSubmit={handleMatchVoiceRequest}>
           <div className="field-group">
-            <label className="field-label" htmlFor="invoice-reminder-text">
-              WhatsApp Reminder Message
+            <label className="field-label" htmlFor="invoice-voice-input">
+              Kisko aur kitne ka bill bhejna hai?
             </label>
-            <textarea
-              id="invoice-reminder-text"
-              className="field-textarea"
-              value={customReminderText || defaultReminderText}
-              onChange={(event) => setCustomReminderText(event.target.value)}
+            <input
+              id="invoice-voice-input"
+              type="text"
+              className="field-input"
+              placeholder="Ramesh ko ₹2,100 ka bill bhejna hai"
+              value={voiceInput}
+              onChange={(event) => setVoiceInput(event.target.value)}
             />
           </div>
-        </div>
 
-        {generateError ? (
-          <p className="field-help field-help--error" role="alert">
-            {generateError}
-          </p>
-        ) : null}
-
-        <div className="action-row">
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={generating || selectedLogs.length === 0 || selectedTotal <= 0}
-            aria-busy={generating}
-          >
-            {generating ? (
-              <progress className="loading-spinner" aria-label="Creating invoice" />
-            ) : (
-              <ReceiptIndianRupee size={18} aria-hidden="true" />
-            )}
-            <span>{generating ? "Creating…" : "Create Itemized Bill"}</span>
-          </button>
-        </div>
-      </form>
-
-      {generatedSuccess ? (
-        <div className="well-panel--accent well-panel section-stack" role="status">
           <div className="action-row">
-            <CheckCircle2 size={20} aria-hidden="true" />
-            <p>
-              <strong>Invoice {generatedSuccess.invoiceNumber} created</strong> for{" "}
-              {generatedSuccess.employerName} ({formatINR(generatedSuccess.totalAmount)}).
+            <button
+              type="button"
+              className={`btn ${billVoice.listening ? "btn--recording" : "btn--quiet"}`}
+              onClick={() => (billVoice.listening ? billVoice.stop() : billVoice.start())}
+              aria-pressed={billVoice.listening}
+            >
+              {billVoice.listening ? (
+                <Square size={16} aria-hidden="true" />
+              ) : (
+                <Mic size={16} aria-hidden="true" />
+              )}
+              <span>{billVoice.listening ? "Rukein" : "Bill Bolein"}</span>
+            </button>
+            <button
+              type="submit"
+              className="btn btn--quiet"
+              disabled={matchingVoice}
+              aria-busy={matchingVoice}
+            >
+              {matchingVoice ? (
+                <progress className="loading-spinner" aria-label="Kaam khoja ja raha hai" />
+              ) : (
+                <Search size={16} aria-hidden="true" />
+              )}
+              <span>{matchingVoice ? "Khoj rahe hain…" : "Kaam Khojein"}</span>
+            </button>
+          </div>
+
+          {billVoice.listening && billVoice.interimText ? (
+            <p className="voice-live-line" role="status" aria-live="polite">
+              <span className="voice-live-dot" aria-hidden="true" />
+              <span>Sun rahe hain: {billVoice.interimText}</span>
             </p>
+          ) : null}
+
+          {billVoice.error ? (
+            <p className="field-help field-help--error" role="alert">
+              {billVoice.error}
+            </p>
+          ) : null}
+
+          {voiceMatchInfo ? <p className="field-help">{voiceMatchInfo}</p> : null}
+          {voiceMismatchNote ? (
+            <p className="field-help field-help--error" role="status">
+              {voiceMismatchNote}
+            </p>
+          ) : null}
+
+          <details className="demo-bar">
+            <summary>Demo / Sample try karein</summary>
+            <div className="demo-bar__body">
+              <button
+                type="button"
+                className="pill-btn whitespace-nowrap"
+                onClick={() => {
+                  const sample = "Ramesh ko ₹2,100 ka bill bhejna hai";
+                  billVoice.abort();
+                  setVoiceInput(sample);
+                  void runVoiceMatch(sample);
+                }}
+              >
+                Demo: ₹2,100 Bill
+              </button>
+            </div>
+          </details>
+        </form>
+
+        <form
+          className="confirm-panel"
+          onSubmit={handleCreateInvoice}
+          aria-labelledby="create-invoice-heading"
+        >
+          <h3 id="create-invoice-heading" className="sub-head">
+            Naya Bill Banayein
+          </h3>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="invoice-employer">
+              Thekedar / Client
+            </label>
+            <select
+              id="invoice-employer"
+              className="field-select"
+              value={selectedEmployerId}
+              onChange={(event) => {
+                setSelectedEmployerId(event.target.value);
+                setSelectedLogIds([]);
+                setGenerateError(null);
+              }}
+            >
+              {employers.length === 0 ? (
+                <option value="">Abhi koi thekedar nahi hai</option>
+              ) : (
+                employers.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name}
+                    {emp.phone ? ` (${emp.phone})` : ""}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
+
+          <div className="section-stack">
+            <p className="field-label">Bina bill wale kaam chunein</p>
+            {unbilledForEmployer.length === 0 ? (
+              <p className="field-help">
+                Is thekedar ke liye koi bina bill wala kaam baki nahi hai.
+              </p>
+            ) : (
+              <div className="ledger-list">
+                {unbilledForEmployer.map((log) => {
+                  const checked = selectedLogIds.includes(log.id);
+                  const disabled = log.pendingAmount <= 0;
+                  return (
+                    <label key={log.id} className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={disabled}
+                        onChange={(event) => {
+                          if (event.target.checked) {
+                            setSelectedLogIds((prev) => [...prev, log.id]);
+                          } else {
+                            setSelectedLogIds((prev) => prev.filter((id) => id !== log.id));
+                          }
+                        }}
+                      />
+                      <span className="flex flex-1 items-center justify-between gap-2 flex-wrap">
+                        <span>
+                          <strong>{log.taskSummary}</strong> ({formatDateDisplayIST(log.workDate)})
+                        </span>
+                        <span className="money-figure">{formatINR(log.pendingAmount)}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {alreadyInvoicedForEmployer.length > 0 ? (
+              <details className="details-box">
+                <summary>
+                  Pehle se bill ho chuka kaam ({alreadyInvoicedForEmployer.length})
+                </summary>
+                <div className="details-box__body">
+                  {alreadyInvoicedForEmployer.map((log) => (
+                    <div key={log.id} className="entry-row__top">
+                      <span className="entry-row__meta">
+                        {log.taskSummary} ({formatDateDisplayIST(log.workDate)})
+                      </span>
+                      <span className="status-pill">
+                        <Lock size={13} aria-hidden="true" />
+                        <span>{log.invoiceNumber}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            ) : null}
+          </div>
+
+          <div className="summary-strip">
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">Chune gaye kaam: {selectedLogs.length}</span>
+              <span className="summary-strip__value">
+                <strong>Kul Bill: {formatINR(selectedTotal)}</strong>
+              </span>
+            </div>
+          </div>
+
+          <details className="details-box">
+            <summary>WhatsApp message dekhein / badlein</summary>
+            <div className="details-box__body">
+              <div className="field-group">
+                <label className="field-label" htmlFor="invoice-reminder-text">
+                  WhatsApp reminder message
+                </label>
+                <textarea
+                  id="invoice-reminder-text"
+                  className="field-textarea"
+                  value={customReminderText || defaultReminderText}
+                  onChange={(event) => setCustomReminderText(event.target.value)}
+                />
+              </div>
+            </div>
+          </details>
+
+          {generateError ? (
+            <p className="field-help field-help--error" role="alert">
+              {generateError}
+            </p>
+          ) : null}
+
           <div className="action-row">
-            <a
-              className="btn btn--quiet"
-              href={`/api/invoices/${generatedSuccess.id}/pdf`}
-              download
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={generating || selectedLogs.length === 0 || selectedTotal <= 0}
+              aria-busy={generating}
             >
-              <Download size={16} aria-hidden="true" />
-              <span>Download Bill PDF</span>
-            </a>
-            <a
-              className="btn btn--quiet"
-              href={generatedSuccess.waMeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              <span>Send WhatsApp Reminder</span>
-            </a>
+              {generating ? (
+                <progress className="loading-spinner" aria-label="Bill ban raha hai" />
+              ) : (
+                <ReceiptIndianRupee size={18} aria-hidden="true" />
+              )}
+              <span>{generating ? "Bill ban raha hai…" : "Bill Banayein"}</span>
+            </button>
           </div>
-        </div>
-      ) : null}
+        </form>
+
+        {generatedSuccess ? (
+          <div className="well-panel--accent well-panel section-stack" role="status">
+            <div className="action-row">
+              <CheckCircle2 size={20} aria-hidden="true" />
+              <p>
+                <strong>Bill {generatedSuccess.invoiceNumber} ban gaya</strong>{" "}
+                {generatedSuccess.employerName} ke liye ({formatINR(generatedSuccess.totalAmount)}).
+              </p>
+            </div>
+            <div className="action-row">
+              <a
+                className="btn btn--quiet"
+                href={generatedSuccess.waMeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>WhatsApp Bhejein</span>
+              </a>
+              <a
+                className="btn btn--quiet"
+                href={`/api/invoices/${generatedSuccess.id}/pdf`}
+                download
+              >
+                <Download size={16} aria-hidden="true" />
+                <span>Bill PDF</span>
+              </a>
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <section className="section-stack" aria-labelledby="invoices-list-heading">
         <div className="ledger-entry__head">
           <h3 id="invoices-list-heading" className="sub-head">
-            Invoices & Payment Status
+            Purane Bills
           </h3>
         </div>
 
-        <div className="action-row" role="tablist" aria-label="Filter invoices by status">
+        <div className="action-row" role="tablist" aria-label="Bill status filter">
           {STATUS_FILTERS.map((tab) => (
             <button
               key={tab.id}
@@ -756,67 +778,47 @@ export function InvoiceReminderTab({
         ) : invoices.length === 0 ? (
           <div className="well-panel section-stack">
             <p className="field-help">
-              Is status filter mein koi bill nahi hai. Upar unbilled kaam chunkar bill banayein.
+              Is filter mein koi bill nahi hai. Upar bina bill wala kaam chunkar bill banayein.
             </p>
           </div>
         ) : (
           <div className="ledger-list">
             {invoices.map((inv) => (
-              <article key={inv.id} className="ledger-entry">
-                <div className="ledger-entry__head">
-                  <div>
-                    <h3 className="sub-head">{inv.invoiceNumber}</h3>
-                    <p className="field-help">
+              <article key={inv.id} className="entry-row">
+                <div className="entry-row__top">
+                  <div className="entry-row__main">
+                    <h4 className="entry-row__title">{inv.invoiceNumber}</h4>
+                    <p className="entry-row__meta">
                       <span>{inv.employerName}</span>
                       {inv.employerDefaultSite ? <span>, {inv.employerDefaultSite}</span> : null}
-                      <span>, Issued {formatDateDisplayIST(inv.issuedAt)}</span>
+                      <span>, {formatDateDisplayIST(inv.issuedAt)}</span>
                     </p>
                   </div>
-                  <span
-                    className={`status-pill ${
-                      inv.status === "paid"
-                        ? "status-pill--paid"
-                        : inv.status === "disputed"
-                          ? "status-pill--disputed"
-                          : inv.status === "partial"
-                            ? "status-pill--partial"
-                            : ""
-                    }`}
-                  >
-                    {statusLabel(inv.status)}
-                  </span>
-                </div>
-
-                <div className="money-grid">
-                  <div className="money-cell">
-                    <span className="money-cell__label">Total Bill</span>
-                    <span className="money-figure">{formatINR(inv.totalAmount)}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Paid</span>
-                    <span className="money-figure">{formatINR(inv.paidAmount)}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Balance Due</span>
-                    <span className="money-figure">
-                      <strong>{formatINR(inv.balanceDue)}</strong>
+                  <div className="entry-row__aside">
+                    <span className="entry-row__balance">
+                      <strong>Baki: {formatINR(inv.balanceDue)}</strong>
                     </span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Work Items</span>
-                    <span className="money-figure">{inv.workLogs.length}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Phone</span>
-                    <span className="money-figure">{inv.employerPhone || "Not saved"}</span>
+                    <span
+                      className={`status-pill ${
+                        inv.status === "paid"
+                          ? "status-pill--paid"
+                          : inv.status === "disputed"
+                            ? "status-pill--disputed"
+                            : inv.status === "partial"
+                              ? "status-pill--partial"
+                              : ""
+                      }`}
+                    >
+                      {statusLabel(inv.status)}
+                    </span>
                   </div>
                 </div>
 
                 {inv.disputeNote ? (
-                  <div className="well-panel--warn well-panel">
+                  <div className="transcript-box" role="note">
                     <p className="field-help">
                       <AlertTriangle size={15} aria-hidden="true" className="inline-icon" />
-                      <strong>Dispute Note:</strong> {inv.disputeNote}
+                      <strong>Vivad Note:</strong> {inv.disputeNote}
                     </p>
                   </div>
                 ) : null}
@@ -833,46 +835,78 @@ export function InvoiceReminderTab({
                       >
                         <img
                           src={att.fileUrl}
-                          alt={att.caption || `Invoice proof ${idx + 1}`}
+                          alt={att.caption || `Bill proof ${idx + 1}`}
                           width={48}
                           height={48}
                         />
-                        <span>{att.caption || "Dispute Proof"}</span>
+                        <span>{att.caption || "Vivad Proof"}</span>
                       </a>
                     ))}
                   </div>
                 ) : null}
 
+                <details className="details-box">
+                  <summary>Bill ki poori detail</summary>
+                  <div className="details-box__body">
+                    <div className="summary-strip">
+                      <div className="summary-strip__row">
+                        <span className="summary-strip__label">Kul Bill</span>
+                        <span className="summary-strip__value">{formatINR(inv.totalAmount)}</span>
+                      </div>
+                      <div className="summary-strip__row">
+                        <span className="summary-strip__label">Mila Hua</span>
+                        <span className="summary-strip__value">{formatINR(inv.paidAmount)}</span>
+                      </div>
+                      <div className="summary-strip__row">
+                        <span className="summary-strip__label">Kaam</span>
+                        <span className="summary-strip__value">{inv.workLogs.length}</span>
+                      </div>
+                      <div className="summary-strip__row">
+                        <span className="summary-strip__label">Phone</span>
+                        <span className="summary-strip__value">{inv.employerPhone || "Save nahi"}</span>
+                      </div>
+                    </div>
+                    {inv.workLogs.length > 0 ? (
+                      <ul className="section-stack">
+                        {inv.workLogs.map((item) => (
+                          <li key={item.id} className="summary-strip__row">
+                            <span className="entry-row__meta">
+                              {item.taskSummary} ({formatDateDisplayIST(item.workDate)})
+                            </span>
+                            <span className="money-figure">{formatINR(item.pendingAmount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </details>
+
                 <div className="action-row">
-                  <a
-                    className="btn btn--quiet"
-                    href={`/api/invoices/${inv.id}/pdf`}
-                    download
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    <span>Download Bill PDF</span>
-                  </a>
                   <a
                     className="btn btn--quiet"
                     href={inv.waMeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <ExternalLink size={16} aria-hidden="true" />
-                    <span>Send WhatsApp Reminder</span>
+                    <MessageCircle size={16} aria-hidden="true" />
+                    <span>WhatsApp Bhejein</span>
                   </a>
                   <button
                     type="button"
-                    className="btn btn--primary"
+                    className="btn btn--quiet"
                     onClick={() => openPaymentModal(inv, "payment")}
                   >
-                    Update Paid / Dispute
+                    Payment Update
                   </button>
+                  <a
+                    className="btn btn--quiet"
+                    href={`/api/invoices/${inv.id}/pdf`}
+                    download
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    <span>Bill PDF</span>
+                  </a>
                 </div>
-
-                <p className="field-help">
-                  WhatsApp khulne ke baad message bhejein; app automatic message nahi bhejta.
-                </p>
               </article>
             ))}
 
@@ -884,12 +918,16 @@ export function InvoiceReminderTab({
                   disabled={loadingMore}
                   onClick={() => fetchInvoices(statusFilter, nextCursor, true)}
                 >
-                  {loadingMore ? "Loading…" : "Load More Invoices"}
+                  {loadingMore ? "Load ho raha hai…" : "Aur Bills Dekhein"}
                 </button>
               </div>
             ) : null}
           </div>
         )}
+
+        <p className="field-help">
+          WhatsApp khulne ke baad message khud bhejein. App automatic message nahi bhejta.
+        </p>
       </section>
 
       <dialog
@@ -911,17 +949,17 @@ export function InvoiceReminderTab({
             <div className="ledger-entry__head">
               <div>
                 <h3 id="payment-modal-title" className="sub-head">
-                  Update {activeModalInvoice.invoiceNumber}
+                  {activeModalInvoice.invoiceNumber} Update Karein
                 </h3>
                 <p className="field-help">
-                  {activeModalInvoice.employerName} (Total:{" "}
+                  {activeModalInvoice.employerName} (Kul:{" "}
                   {formatINR(activeModalInvoice.totalAmount)})
                 </p>
               </div>
               <button
                 type="button"
                 className="icon-btn"
-                aria-label="Close payment modal"
+                aria-label="Payment modal band karein"
                 disabled={modalBusy}
                 onClick={() => setActiveModalInvoice(null)}
               >
@@ -939,7 +977,7 @@ export function InvoiceReminderTab({
                   setModalError(null);
                 }}
               >
-                Record Payment
+                Payment Likhein
               </button>
               <button
                 type="button"
@@ -950,7 +988,7 @@ export function InvoiceReminderTab({
                   setModalError(null);
                 }}
               >
-                Mark Disputed
+                Vivad Darj Karein
               </button>
             </div>
 
@@ -958,7 +996,7 @@ export function InvoiceReminderTab({
               <div className="section-stack">
                 <div className="field-group">
                   <label className="field-label" htmlFor="modal-paid-amount">
-                    Total Cumulative Paid Amount (₹)
+                    Ab tak mila kul paisa (₹)
                   </label>
                   <input
                     id="modal-paid-amount"
@@ -972,7 +1010,7 @@ export function InvoiceReminderTab({
                     onChange={(event) => setPaidAmountInput(event.target.value)}
                   />
                   <p className="field-help">
-                    Current paid: {formatINR(activeModalInvoice.paidAmount)}. Maximum:{" "}
+                    Abhi tak mila: {formatINR(activeModalInvoice.paidAmount)}. Kul bill:{" "}
                     {formatINR(activeModalInvoice.totalAmount)}.
                   </p>
                 </div>
@@ -992,14 +1030,14 @@ export function InvoiceReminderTab({
                       )
                     }
                   >
-                    + ₹500 Paid
+                    + ₹500 Mila
                   </button>
                   <button
                     type="button"
                     className="btn btn--quiet"
                     onClick={() => setPaidAmountInput(String(activeModalInvoice.totalAmount))}
                   >
-                    Full {formatINR(activeModalInvoice.totalAmount)}
+                    Poora {formatINR(activeModalInvoice.totalAmount)}
                   </button>
                 </div>
               </div>
@@ -1007,7 +1045,7 @@ export function InvoiceReminderTab({
               <div className="section-stack">
                 <div className="field-group">
                   <label className="field-label" htmlFor="modal-dispute-note">
-                    Dispute / Issue Note (Required)
+                    Vivad / Dikkat ki wajah (Zaroori)
                   </label>
                   <textarea
                     id="modal-dispute-note"
@@ -1022,7 +1060,7 @@ export function InvoiceReminderTab({
                 <div className="action-row">
                   <label className="btn btn--quiet" htmlFor="dispute-proof-upload">
                     <Camera size={16} aria-hidden="true" />
-                    <span>{disputeAttachmentUrl ? "Proof Uploaded" : "Attach Proof Photo"}</span>
+                    <span>{disputeAttachmentUrl ? "Proof Photo Jud Gayi" : "Proof Photo Jodein"}</span>
                   </label>
                   <input
                     id="dispute-proof-upload"
@@ -1032,7 +1070,7 @@ export function InvoiceReminderTab({
                     onChange={handleDisputeProofUpload}
                   />
                   {uploadingProof ? (
-                    <progress className="loading-spinner" aria-label="Uploading proof" />
+                    <progress className="loading-spinner" aria-label="Proof upload ho raha hai" />
                   ) : null}
                 </div>
               </div>
@@ -1052,14 +1090,14 @@ export function InvoiceReminderTab({
                 aria-busy={modalBusy}
               >
                 {modalBusy ? (
-                  <progress className="loading-spinner" aria-label="Confirming with server" />
+                  <progress className="loading-spinner" aria-label="Server se confirm ho raha hai" />
                 ) : null}
                 <span>
                   {modalBusy
-                    ? "Confirming…"
+                    ? "Save ho raha hai…"
                     : modalMode === "payment"
-                      ? "Save Payment Update"
-                      : "Save Dispute Report"}
+                      ? "Payment Save Karein"
+                      : "Vivad Save Karein"}
                 </span>
               </button>
               <button
@@ -1068,7 +1106,7 @@ export function InvoiceReminderTab({
                 disabled={modalBusy}
                 onClick={() => setActiveModalInvoice(null)}
               >
-                Cancel
+                Band Karein
               </button>
             </div>
           </form>

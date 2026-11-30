@@ -17,11 +17,6 @@ export interface StoredFileResult {
   sizeBytes: number;
 }
 
-export interface StorageProvider {
-  saveRasterImage(buffer: Buffer, originalName?: string): Promise<StoredFileResult>;
-  readFile(filename: string): Promise<{ buffer: Buffer; mimeType: string } | null>;
-}
-
 function detectRasterImage(buffer: Buffer): SupportedImageFormat | null {
   if (buffer.length < 12) return null;
 
@@ -71,10 +66,12 @@ function mimeFromExtension(filename: string): string {
 }
 
 export function getStorageDir(): string {
-  return process.env.STORAGE_DIR || path.join(process.cwd(), "data", "uploads");
+  if (process.env.STORAGE_DIR) return process.env.STORAGE_DIR;
+  if (process.env.DATA_DIR) return path.join(process.env.DATA_DIR, "uploads");
+  return path.join(process.cwd(), "data", "uploads");
 }
 
-export class LocalStorageProvider implements StorageProvider {
+export class LocalStorageProvider {
   async ensureDir(): Promise<string> {
     const dir = getStorageDir();
     await fs.mkdir(dir, { recursive: true });

@@ -42,11 +42,11 @@ interface VoiceWorkLogTabProps {
 
 const SAMPLE_PROMPTS: Array<{ label: string; text: string }> = [
   {
-    label: "Demo: ₹900 Putty Work",
+    label: "Demo: ₹900 Putty aur Primer",
     text: "Aaj Ramesh thekedar ke site pe 8 ghante putty aur primer kiya, 900 rupaye bante hain, 300 advance mila, 150 ka roller liya.",
   },
   {
-    label: "Demo: ₹1,500 Wiring",
+    label: "Demo: ₹1,500 Bijli Wiring",
     text: "Kal Alok Gupta ji ke ghar dedh hazaar mein 2 kamre ki wiring kheenchi, 500 advance mila.",
   },
   {
@@ -54,11 +54,11 @@ const SAMPLE_PROMPTS: Array<{ label: string; text: string }> = [
     text: "Aaj Sharma ji ke flat pe sava do hazaar ka exterior paint kiya, 8 ghante kaam hua.",
   },
   {
-    label: "Demo: ₹2,100 Bill",
+    label: "Demo: ₹2,100 Bill Request",
     text: "Ramesh ko ₹2,100 ka bill bhejna hai",
   },
   {
-    label: "Test Unclear Speech",
+    label: "Demo: Unclear Test",
     text: "hmm xyz ???",
   },
 ];
@@ -112,6 +112,7 @@ export function VoiceWorkLogTab({
   const taskInputRef = useRef<HTMLInputElement>(null);
   const wageInputRef = useRef<HTMLInputElement>(null);
   const receivedInputRef = useRef<HTMLInputElement>(null);
+  const optionalDetailsRef = useRef<HTMLDetailsElement>(null);
 
   const workerIdRef = useRef(worker.id);
   const parseRequestIdRef = useRef(0);
@@ -157,7 +158,7 @@ export function VoiceWorkLogTab({
         return;
       }
       if (!response.ok) {
-        throw new Error(data.error || "Voice parsing failed.");
+        throw new Error(data.error || "Kaam samajhne mein dikkat aayi.");
       }
       setParseResult(data);
       if (data.unclear) {
@@ -167,16 +168,16 @@ export function VoiceWorkLogTab({
       }
       if (data.intent === "work_log" && data.workLog) {
         setFormState(toFormState(data.workLog, data.rawTranscript || inputTranscript));
-        onAnnounce("Details extracted. Please review before saving.");
+        onAnnounce("Kaam samajh liya gaya. Save karne se pehle check karein.");
       } else if (data.intent === "invoice_request") {
         setFormState(null);
-        onAnnounce("Bill request detected. Tap Go to Bills Tab to review.");
+        onAnnounce("Bill bhejne ka request mila. Bill Tab Mein Dekhein dabayein.");
       }
     } catch (err) {
       if (reqId !== parseRequestIdRef.current || activeWorkerId !== workerIdRef.current) {
         return;
       }
-      const msg = err instanceof Error ? err.message : "Could not parse input.";
+      const msg = err instanceof Error ? err.message : "Baat samajh nahi aayi.";
       setParseError(msg);
       onAnnounce(msg);
     } finally {
@@ -220,7 +221,7 @@ export function VoiceWorkLogTab({
     setTranscript(text);
     setParseError(null);
     setSavedBanner(null);
-    onAnnounce("Demo spoken phrase loaded and extracting details");
+    onAnnounce("Sample bhar diya gaya aur details nikal rahe hain");
     void runParse(text);
   }
 
@@ -257,15 +258,15 @@ export function VoiceWorkLogTab({
       });
       const data = (await response.json()) as { fileUrl?: string; error?: string };
       if (!response.ok || !data.fileUrl) {
-        throw new Error(data.error || "Could not upload image.");
+        throw new Error(data.error || "Photo upload nahi ho paayi.");
       }
       setAttachmentUrl(data.fileUrl);
       if (!attachmentCaption) {
         setAttachmentCaption(file.name.replace(/\.[^.]+$/, ""));
       }
-      onAnnounce("Receipt or site photo attached");
+      onAnnounce("Receipt ya site photo jud gayi");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Upload failed.";
+      const msg = err instanceof Error ? err.message : "Photo upload failed.";
       setUploadError(msg);
       onAnnounce(msg);
     } finally {
@@ -282,34 +283,34 @@ export function VoiceWorkLogTab({
   function validateForm(state: EditableWorkFormState): Record<string, string> {
     const errors: Record<string, string> = {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(state.workDate.trim())) {
-      errors.workDate = "Tarikh YYYY-MM-DD format mein confirm karein.";
+      errors.workDate = "Tarikh sahi tareeke se chunein.";
     }
     if (state.taskSummary.trim().length < 2) {
-      errors.taskSummary = "Kaam ka vivaran kam se kam 2 akshar ka likhein.";
+      errors.taskSummary = "Kaam ka naam kam se kam 2 akshar ka likhein.";
     }
     const hours = Number(state.hoursWorked || "0");
     if (Number.isNaN(hours) || hours < 0 || hours > 24) {
-      errors.hoursWorked = "Hours 0 se 24 ke beech hone chahiye.";
+      errors.hoursWorked = "Ghante 0 se 24 ke beech hone chahiye.";
     }
     const wage = state.wageAgreed.trim() === "" ? NaN : Number(state.wageAgreed);
     if (Number.isNaN(wage) || !Number.isInteger(wage) || wage < 0) {
-      errors.wageAgreed = "Tay majdoori poora rupaya (integer) mein likhein.";
+      errors.wageAgreed = "Tay majdoori poora rupaya mein likhein.";
     }
     const received = Number(state.amountReceived || "0");
     if (Number.isNaN(received) || !Number.isInteger(received) || received < 0) {
-      errors.amountReceived = "Mili rashi 0 ya zyada integer honi chahiye.";
+      errors.amountReceived = "Mili rashi 0 ya zyada honi chahiye.";
     }
     const advance = Number(state.advanceAmount || "0");
     if (Number.isNaN(advance) || !Number.isInteger(advance) || advance < 0) {
-      errors.advanceAmount = "Advance 0 ya zyada integer hona chahiye.";
+      errors.advanceAmount = "Advance 0 ya zyada hona chahiye.";
     }
     const material = Number(state.materialCost || "0");
     if (Number.isNaN(material) || !Number.isInteger(material) || material < 0) {
-      errors.materialCost = "Material kharch 0 ya zyada integer hona chahiye.";
+      errors.materialCost = "Samaan kharch 0 ya zyada hona chahiye.";
     }
     if (!Number.isNaN(wage) && !Number.isNaN(received) && !Number.isNaN(advance)) {
       if (received + advance > wage) {
-        errors.amountReceived = "Mili rashi aur advance milakar tay majdoori se zyada nahi ho sakti.";
+        errors.amountReceived = "Mila paisa aur advance tay majdoori se zyada nahi ho sakta.";
       }
     }
     return errors;
@@ -324,11 +325,14 @@ export function VoiceWorkLogTab({
     setSaveError(null);
 
     if (Object.keys(errors).length > 0) {
+      if ((errors.hoursWorked || errors.materialCost) && optionalDetailsRef.current) {
+        optionalDetailsRef.current.open = true;
+      }
       if (errors.workDate) dateInputRef.current?.focus();
       else if (errors.taskSummary) taskInputRef.current?.focus();
       else if (errors.wageAgreed) wageInputRef.current?.focus();
       else if (errors.amountReceived) receivedInputRef.current?.focus();
-      onAnnounce("Please fix highlighted fields before saving.");
+      onAnnounce("Save karne se pehle lal rang wale box check karein.");
       return;
     }
 
@@ -363,7 +367,7 @@ export function VoiceWorkLogTab({
       });
       const payload = (await response.json()) as { record?: WorkLogDto; error?: string } & Partial<WorkLogDto>;
       if (!response.ok) {
-        throw new Error(payload.error || "Could not save work record.");
+        throw new Error(payload.error || "Kaam save nahi ho paaya.");
       }
 
       const saved = payload.record ?? (payload.id ? (payload as WorkLogDto) : null);
@@ -376,9 +380,9 @@ export function VoiceWorkLogTab({
       setTranscript("");
       setAttachmentUrl(null);
       setAttachmentCaption("");
-      onAnnounce("Work record saved permanently to Work Passport.");
+      onAnnounce("Kaam aapke hisaab mein save ho gaya.");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to save work record.";
+      const msg = err instanceof Error ? err.message : "Record save nahi ho paaya.";
       setSaveError(msg);
       onAnnounce(msg);
     } finally {
@@ -386,39 +390,48 @@ export function VoiceWorkLogTab({
     }
   }
 
+  const agreedVal = formState ? Number(formState.wageAgreed || "0") || 0 : 0;
+  const receivedVal = formState ? Number(formState.amountReceived || "0") || 0 : 0;
+  const advanceVal = formState ? Number(formState.advanceAmount || "0") || 0 : 0;
+  const materialVal = formState ? Number(formState.materialCost || "0") || 0 : 0;
+
   const livePending = formState
     ? computePendingAmount({
-        wageAgreed: Number(formState.wageAgreed || "0") || 0,
-        amountReceived: Number(formState.amountReceived || "0") || 0,
-        advanceAmount: Number(formState.advanceAmount || "0") || 0,
-        materialCost: Number(formState.materialCost || "0") || 0,
+        wageAgreed: agreedVal,
+        amountReceived: receivedVal,
+        advanceAmount: advanceVal,
+        materialCost: materialVal,
         deductMaterial: formState.deductMaterial,
       })
     : 0;
+
+  const stepTwoVisible = Boolean(
+    formState || (parseResult?.intent === "invoice_request" && parseResult.invoiceRequest),
+  );
 
   return (
     <section className="section-stack" aria-labelledby="voice-tab-heading">
       <div>
         <h2 id="voice-tab-heading" className="section-head">
-          Speak &amp; Log Work
+          Bol Kar Likhein
         </h2>
         <p className="field-help">
-          Active worker: <strong>{worker.fullName}</strong> ({worker.primaryTrade}) — Speak what you
-          worked today; client, wage, advance, and materials fill automatically.
+          <strong>{worker.fullName}</strong> ({worker.primaryTrade}) ke liye aaj ka kaam bolein ya
+          likhein.
         </p>
       </div>
 
-      <div className="voice-hero">
+      <form className="voice-hero" onSubmit={handleParse} noValidate>
         <div className="voice-hero__top">
-          <p className="field-label">1. Choose Language &amp; Speak</p>
-          <div className="action-row" role="group" aria-label="Speech recognition language">
+          <span className="step-tag">Step 1: Kaam bolein ya likhein</span>
+          <div className="action-row" role="group" aria-label="Boli chunein">
             <button
               type="button"
               className="pill-btn"
               aria-pressed={voiceLang === "en-IN"}
               onClick={() => setVoiceLang("en-IN")}
             >
-              Hinglish (en-IN)
+              Hinglish
             </button>
             <button
               type="button"
@@ -426,14 +439,14 @@ export function VoiceWorkLogTab({
               aria-pressed={voiceLang === "hi-IN"}
               onClick={() => setVoiceLang("hi-IN")}
             >
-              हिन्दी (hi-IN)
+              हिन्दी
             </button>
           </div>
         </div>
 
         <button
           type="button"
-          className={`btn voice-mic-btn ${voice.listening ? "btn--recording" : "btn--primary"}`}
+          className={`btn voice-mic-btn ${voice.listening ? "btn--recording" : "btn--quiet"}`}
           onClick={() => (voice.listening ? voice.stop() : voice.start())}
           aria-pressed={voice.listening}
         >
@@ -442,59 +455,37 @@ export function VoiceWorkLogTab({
           ) : (
             <Mic size={20} aria-hidden="true" />
           )}
-          <span>{voice.listening ? "Stop & Extract" : "Tap to Speak Work"}</span>
+          <span>{voice.listening ? "Ruk Kar Samjhein" : "Mic Dabakar Bolein"}</span>
         </button>
 
         {voice.listening ? (
           <div className="voice-live-line" role="status" aria-live="polite">
             <span className="voice-live-dot" aria-hidden="true" />
             <span>
-              Listening ({voiceLang === "hi-IN" ? "Hindi" : "Hinglish"})… Speak naturally, then tap
-              Stop &amp; Extract.
+              Sun rahe hain ({voiceLang === "hi-IN" ? "हिन्दी" : "Hinglish"})… Bolne ke baad Ruk
+              Kar Samjhein dabayein.
               {voice.interimText ? ` "${voice.interimText}"` : ""}
             </span>
           </div>
+        ) : !voice.supported ? (
+          <p className="field-help" role="status">
+            Mic ke liye Chrome ya Edge kholein, ya neeche type karein.
+          </p>
         ) : (
           <p className="field-help">
-            Speak a work update (e.g. contractor, hours, wage, advance, materials) or a bill request.
-            Prefer Wispr Flow? Tap the text box below and dictate.
+            Kiska kaam, kya kaam, aur kitne rupaye tay hue yeh aaraam se bolein.
           </p>
         )}
-
-        {!voice.supported ? (
-          <p className="field-help" role="status">
-            Browser mic speech needs Chrome or Edge. You can still use Wispr Flow, type below, or
-            tap a demo phrase right here.
-          </p>
-        ) : null}
 
         {voice.error ? (
           <p className="field-help field-help--error" role="alert">
             {voice.error}
           </p>
         ) : null}
-      </div>
 
-      <div className="section-stack">
-        <p className="field-label">No mic? Tap a sample voice phrase (auto-fills below)</p>
-        <div className="action-row">
-          {SAMPLE_PROMPTS.map((sample) => (
-            <button
-              key={sample.label}
-              type="button"
-              className="pill-btn"
-              onClick={() => handleDemoVoice(sample.text)}
-            >
-              {sample.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <form className="section-stack" onSubmit={handleParse} noValidate>
         <div className="field-group">
           <label className="field-label" htmlFor="voice-transcript">
-            Spoken / Dictated Note (Editable)
+            Bolein ya likhein
           </label>
           <textarea
             id="voice-transcript"
@@ -503,17 +494,17 @@ export function VoiceWorkLogTab({
             className="field-textarea"
             value={transcript}
             onChange={(event) => setTranscript(event.target.value)}
-            placeholder="08 ghante putty kiya, 900 rupaye tay, 300 advance mila"
+            placeholder="Jaise: Aaj Ramesh site pe 8 ghante putty kiya, 900 tay, 300 advance mila"
           />
           <p className="field-help" id="voice-transcript-help">
-            Shows what you spoke (or what you type / dictate with Wispr Flow) before saving.
+            Likha ya bola hua message check karke neeche button dabayein.
           </p>
         </div>
 
         <div className="action-row">
           <label className="btn btn--quiet" htmlFor="worklog-photo">
             <Camera size={18} aria-hidden="true" />
-            <span>{attachmentUrl ? "Change Receipt Photo" : "Attach Receipt Photo"}</span>
+            <span>{attachmentUrl ? "Photo Badlein" : "Receipt Photo"}</span>
           </label>
           <input
             id="worklog-photo"
@@ -524,13 +515,13 @@ export function VoiceWorkLogTab({
             onChange={handlePhotoUpload}
           />
           {uploadingPhoto ? (
-            <progress className="loading-spinner" aria-label="Uploading photo" />
+            <progress className="loading-spinner" aria-label="Photo upload ho raha hai" />
           ) : null}
           {attachmentUrl ? (
             <div className="action-row">
               <img
                 src={attachmentUrl}
-                alt={attachmentCaption || "Uploaded receipt preview"}
+                alt={attachmentCaption || "Receipt photo"}
                 width={48}
                 height={48}
                 className="thumb-img"
@@ -544,11 +535,12 @@ export function VoiceWorkLogTab({
                 }}
               >
                 <Trash2 size={16} aria-hidden="true" />
-                <span>Remove Photo</span>
+                <span>Hatayein</span>
               </button>
             </div>
           ) : null}
         </div>
+
         {uploadError ? (
           <p className="field-help field-help--error" role="alert">
             {uploadError}
@@ -558,26 +550,41 @@ export function VoiceWorkLogTab({
         <div className="action-row">
           <button
             type="submit"
-            className="btn btn--quiet"
+            className={`btn ${stepTwoVisible ? "btn--quiet" : "btn--primary"}`}
             disabled={parsing}
             aria-busy={parsing}
           >
             {parsing ? (
-              <progress className="loading-spinner" aria-label="Extracting text" />
+              <progress className="loading-spinner" aria-label="Details nikal rahe hain" />
             ) : (
               <Sparkles size={18} aria-hidden="true" />
             )}
-            <span>{parsing ? "Extracting…" : "Extract From Text"}</span>
+            <span>{parsing ? "Samajh rahe hain…" : "Aage Badhein / Samjhein"}</span>
           </button>
-          <button type="button" className="btn btn--quiet" onClick={handleClear}>
-            <RotateCcw size={16} aria-hidden="true" />
-            <span>Clear Box</span>
-          </button>
+          {transcript || formState || parseResult ? (
+            <button type="button" className="btn btn--quiet" onClick={handleClear}>
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>Saaf Karein</span>
+            </button>
+          ) : null}
         </div>
-        <p className="field-help">
-          Typed or pasted with Wispr Flow? Click Extract From Text to fill the review card below.
-        </p>
       </form>
+
+      <details className="demo-bar">
+        <summary>Demo / Sample try karein</summary>
+        <div className="demo-bar__body">
+          {SAMPLE_PROMPTS.map((sample) => (
+            <button
+              key={sample.label}
+              type="button"
+              className="pill-btn"
+              onClick={() => handleDemoVoice(sample.text)}
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+      </details>
 
       {parseError ? (
         <div className="well-panel--error well-panel" role="alert">
@@ -592,7 +599,7 @@ export function VoiceWorkLogTab({
             <p>
               <strong>
                 {parseResult.message ||
-                  "Awaaz ya text saaf samajh nahi aaya. Kripya dobara boliye ya details type karein."}
+                  "Awaaz ya text saaf samajh nahi aaya. Kripya dobara bolein ya details likhein."}
               </strong>
             </p>
           </div>
@@ -600,12 +607,10 @@ export function VoiceWorkLogTab({
             <button
               type="button"
               className="btn btn--quiet whitespace-nowrap"
-              onClick={() =>
-                voice.supported ? voice.start() : textareaRef.current?.focus()
-              }
+              onClick={() => (voice.supported ? voice.start() : textareaRef.current?.focus())}
             >
               <Mic size={16} aria-hidden="true" />
-              <span>Speak Again</span>
+              <span>Dobara Bolein</span>
             </button>
           </div>
         </div>
@@ -614,23 +619,23 @@ export function VoiceWorkLogTab({
       {parseResult?.intent === "invoice_request" && parseResult.invoiceRequest ? (
         <div className="confirm-panel" role="region" aria-labelledby="invoice-intent-head">
           <h3 id="invoice-intent-head" className="sub-head">
-            Bill / Invoice Request Detected
+            Bill ka request mila
           </h3>
           <div className="transcript-box">
-            <span className="field-label">Original Transcript</span>
+            <span className="field-label">Aapne kya bola</span>
             <p>{parseResult.rawTranscript}</p>
           </div>
           <p>
-            Employer query: <strong>{parseResult.invoiceRequest.employerQuery || "Not named"}</strong>
+            Thekedar: <strong>{parseResult.invoiceRequest.employerQuery || "Naam nahi mila"}</strong>
             {parseResult.invoiceRequest.matchedEmployer
-              ? ` (Matched: ${parseResult.invoiceRequest.matchedEmployer.name})`
-              : " (Please choose employer in Bill tab)"}
+              ? ` (${parseResult.invoiceRequest.matchedEmployer.name})`
+              : " (Bill tab mein thekedar chunein)"}
           </p>
           <p className="money-figure">
-            Unbilled logs matched: {parseResult.invoiceRequest.unbilledLogs.length} (Total:{" "}
+            Bina bill kaam: {parseResult.invoiceRequest.unbilledLogs.length} (Kul:{" "}
             {formatINR(parseResult.invoiceRequest.unbilledTotal)})
             {parseResult.invoiceRequest.requestedAmount != null
-              ? `, Requested: ${formatINR(parseResult.invoiceRequest.requestedAmount)}`
+              ? `, Manga gaya: ${formatINR(parseResult.invoiceRequest.requestedAmount)}`
               : ""}
           </p>
           {parseResult.invoiceRequest.amountMismatchNote ? (
@@ -652,7 +657,7 @@ export function VoiceWorkLogTab({
               }
             >
               <ReceiptIndianRupee size={18} aria-hidden="true" />
-              <span>Go to Bills Tab</span>
+              <span>Bill Tab Mein Dekhein</span>
             </button>
           </div>
         </div>
@@ -665,9 +670,10 @@ export function VoiceWorkLogTab({
           noValidate
           aria-labelledby="confirm-record-heading"
         >
+          <span className="step-tag">Step 2: Check aur Save karein</span>
           <div className="ledger-entry__head">
             <h3 id="confirm-record-heading" className="sub-head">
-              Review &amp; Save Entry
+              Is record ko save karein?
             </h3>
             <div className="action-row">
               <button
@@ -675,23 +681,18 @@ export function VoiceWorkLogTab({
                 className="pill-btn"
                 onClick={() =>
                   speakText(
-                    `${formState.employerName || "Work entry"}, ${formState.taskSummary}, agreed rupees ${formState.wageAgreed || 0}, advance rupees ${formState.advanceAmount || 0}, pending rupees ${livePending}.`,
+                    `${formState.employerName || "Kaam"}, ${formState.taskSummary}, tay ${formState.wageAgreed || 0} rupaye, advance ${formState.advanceAmount || 0} rupaye, baki ${livePending} rupaye.`,
                     voiceLang,
                   )
                 }
               >
                 <Volume2 size={15} aria-hidden="true" />
-                <span>Hear Summary</span>
+                <span>Sunein</span>
               </button>
               <span className="status-pill">
-                {parseResult?.source === "llm" ? "AI assisted parse" : "Deterministic parse"}
+                {parseResult?.source === "llm" ? "AI se samjha" : "Seedha samjha"}
               </span>
             </div>
-          </div>
-
-          <div className="transcript-box">
-            <span className="field-label">Original Transcript (Always Preserved)</span>
-            <p>{formState.rawTranscript}</p>
           </div>
 
           {parseResult &&
@@ -707,7 +708,7 @@ export function VoiceWorkLogTab({
               ))}
               {parseResult.missingFields.length > 0 ? (
                 <p className="field-help">
-                  Missing fields to confirm: {parseResult.missingFields.join(", ")}
+                  Confirm karein: {parseResult.missingFields.join(", ")}
                 </p>
               ) : null}
             </div>
@@ -715,8 +716,31 @@ export function VoiceWorkLogTab({
 
           <div className="form-grid-2">
             <div className="field-group">
+              <label className="field-label" htmlFor="confirm-employer">
+                Kiska kaam (Thekedar / Client)
+              </label>
+              <input
+                id="confirm-employer"
+                type="text"
+                name="employerName"
+                list="employer-suggestions"
+                className="field-input"
+                placeholder="Ramesh Thekedar"
+                value={formState.employerName}
+                onChange={(event) =>
+                  setFormState({ ...formState, employerName: event.target.value })
+                }
+              />
+              <datalist id="employer-suggestions">
+                {employers.map((emp) => (
+                  <option key={emp.id} value={emp.name} />
+                ))}
+              </datalist>
+            </div>
+
+            <div className="field-group">
               <label className="field-label" htmlFor="confirm-date">
-                Kaam ki Tarikh (Required)
+                Tarikh (Zaroori)
               </label>
               <input
                 id="confirm-date"
@@ -746,8 +770,8 @@ export function VoiceWorkLogTab({
               >
                 {fieldErrors.workDate ||
                   (formState.workDate === ""
-                    ? `Date clear nahi thi; confirm karein (suggested: ${formState.suggestedDate})`
-                    : "Confirmed work date (IST)")}
+                    ? `Tarikh clear nahi thi (${formState.suggestedDate} chun sakte hain)`
+                    : "Kaam ki tarikh")}
               </p>
               {formState.workDate === "" && formState.suggestedDate ? (
                 <button
@@ -757,39 +781,15 @@ export function VoiceWorkLogTab({
                     setFormState({ ...formState, workDate: formState.suggestedDate })
                   }
                 >
-                  Use {formState.suggestedDate}
+                  {formState.suggestedDate} rakhein
                 </button>
               ) : null}
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-employer">
-                Thekedar / Client Name
-              </label>
-              <input
-                id="confirm-employer"
-                type="text"
-                name="employerName"
-                list="employer-suggestions"
-                className="field-input"
-                placeholder="Ramesh Thekedar"
-                value={formState.employerName}
-                onChange={(event) =>
-                  setFormState({ ...formState, employerName: event.target.value })
-                }
-              />
-              <datalist id="employer-suggestions">
-                {employers.map((emp) => (
-                  <option key={emp.id} value={emp.name} />
-                ))}
-              </datalist>
-              <p className="field-help">Existing ya naya client naam likhein.</p>
             </div>
           </div>
 
           <div className="field-group">
             <label className="field-label" htmlFor="confirm-task">
-              Kaam ka Vivaran / Task Summary (Required)
+              Kya kaam kiya (Zaroori)
             </label>
             <input
               id="confirm-task"
@@ -810,64 +810,17 @@ export function VoiceWorkLogTab({
                 }
               }}
             />
-            <p
-              id="confirm-task-help"
-              className={fieldErrors.taskSummary ? "field-help field-help--error" : "field-help"}
-            >
-              {fieldErrors.taskSummary || "Clear short description for your Work Passport."}
-            </p>
-          </div>
-
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-hours">
-                Hours Worked
-              </label>
-              <input
-                id="confirm-hours"
-                type="number"
-                name="hoursWorked"
-                min={0}
-                max={24}
-                step={0.5}
-                inputMode="decimal"
-                className="field-input"
-                aria-invalid={Boolean(fieldErrors.hoursWorked)}
-                aria-describedby="confirm-hours-help"
-                value={formState.hoursWorked}
-                onChange={(event) =>
-                  setFormState({ ...formState, hoursWorked: event.target.value })
-                }
-              />
-              <p
-                id="confirm-hours-help"
-                className={fieldErrors.hoursWorked ? "field-help field-help--error" : "field-help"}
-              >
-                {fieldErrors.hoursWorked || "0 se 24 ghante."}
+            {fieldErrors.taskSummary ? (
+              <p id="confirm-task-help" className="field-help field-help--error">
+                {fieldErrors.taskSummary}
               </p>
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-location">
-                Site / Location
-              </label>
-              <input
-                id="confirm-location"
-                type="text"
-                name="location"
-                className="field-input"
-                placeholder="Vaishali Nagar Site B"
-                value={formState.location}
-                onChange={(event) => setFormState({ ...formState, location: event.target.value })}
-              />
-              <p className="field-help">Optional site ya area naam.</p>
-            </div>
+            ) : null}
           </div>
 
           <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="confirm-wage">
-                Agreed Wage (₹, Required)
+                Kitne rupaye tay hue (₹)
               </label>
               <input
                 id="confirm-wage"
@@ -890,17 +843,16 @@ export function VoiceWorkLogTab({
                   }
                 }}
               />
-              <p
-                id="confirm-wage-help"
-                className={fieldErrors.wageAgreed ? "field-help field-help--error" : "field-help"}
-              >
-                {fieldErrors.wageAgreed || "Kul tay majdoori (rupaye mein)."}
-              </p>
+              {fieldErrors.wageAgreed ? (
+                <p id="confirm-wage-help" className="field-help field-help--error">
+                  {fieldErrors.wageAgreed}
+                </p>
+              ) : null}
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="confirm-advance">
-                Advance Mila (₹)
+                Advance mila (₹)
               </label>
               <input
                 id="confirm-advance"
@@ -917,166 +869,200 @@ export function VoiceWorkLogTab({
                   setFormState({ ...formState, advanceAmount: event.target.value })
                 }
               />
-              <p
-                id="confirm-advance-help"
-                className={fieldErrors.advanceAmount ? "field-help field-help--error" : "field-help"}
-              >
-                {fieldErrors.advanceAmount || "Advance rashi jo tay majdoori mein se kam hogi."}
-              </p>
+              {fieldErrors.advanceAmount ? (
+                <p id="confirm-advance-help" className="field-help field-help--error">
+                  {fieldErrors.advanceAmount}
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-received">
-                Direct Payment Received (₹)
-              </label>
-              <input
-                id="confirm-received"
-                ref={receivedInputRef}
-                type="number"
-                name="amountReceived"
-                min={0}
-                step={1}
-                inputMode="numeric"
-                className="field-input"
-                aria-invalid={Boolean(fieldErrors.amountReceived)}
-                aria-describedby="confirm-received-help"
-                value={formState.amountReceived}
-                onChange={(event) => {
-                  setFormState({ ...formState, amountReceived: event.target.value });
-                  if (fieldErrors.amountReceived) {
-                    setFieldErrors({ ...fieldErrors, amountReceived: "" });
-                  }
-                }}
-              />
-              <p
-                id="confirm-received-help"
-                className={
-                  fieldErrors.amountReceived ? "field-help field-help--error" : "field-help"
-                }
-              >
-                {fieldErrors.amountReceived || "Advance ke alawa mili nagad ya UPI rashi."}
-              </p>
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-material-cost">
-                Material Cost (₹)
-              </label>
-              <input
-                id="confirm-material-cost"
-                type="number"
-                name="materialCost"
-                min={0}
-                step={1}
-                inputMode="numeric"
-                className="field-input"
-                aria-invalid={Boolean(fieldErrors.materialCost)}
-                aria-describedby="confirm-material-help"
-                value={formState.materialCost}
-                onChange={(event) =>
-                  setFormState({ ...formState, materialCost: event.target.value })
-                }
-              />
-              <p
-                id="confirm-material-help"
-                className={fieldErrors.materialCost ? "field-help field-help--error" : "field-help"}
-              >
-                {fieldErrors.materialCost || "Samaan/petrol kharch alag record hota hai."}
-              </p>
-            </div>
-          </div>
-
-          <div className="form-grid-2">
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-materials-note">
-                Materials Note
-              </label>
-              <input
-                id="confirm-materials-note"
-                type="text"
-                name="materialsNote"
-                className="field-input"
-                placeholder="Roller, primer, tape"
-                value={formState.materialsNote}
-                onChange={(event) =>
-                  setFormState({ ...formState, materialsNote: event.target.value })
-                }
-              />
-              <p className="field-help">Samaan ka naam ya note.</p>
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="confirm-skills">
-                Skills Tags (comma separated)
-              </label>
-              <input
-                id="confirm-skills"
-                type="text"
-                name="skills"
-                className="field-input"
-                placeholder="Putty, Primer, Interior Painting"
-                value={formState.skillsText}
-                onChange={(event) =>
-                  setFormState({ ...formState, skillsText: event.target.value })
-                }
-              />
-              <p className="field-help">Work Passport mein yeh skills dikhenge.</p>
-            </div>
-          </div>
-
-          <label className="check-row" htmlFor="confirm-deduct-material">
+          <div className="field-group">
+            <label className="field-label" htmlFor="confirm-received">
+              Nagad / UPI mila (Advance ke alawa, ₹)
+            </label>
             <input
-              id="confirm-deduct-material"
-              type="checkbox"
-              checked={formState.deductMaterial}
-              onChange={(event) =>
-                setFormState({ ...formState, deductMaterial: event.target.checked })
-              }
+              id="confirm-received"
+              ref={receivedInputRef}
+              type="number"
+              name="amountReceived"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              className="field-input"
+              aria-invalid={Boolean(fieldErrors.amountReceived)}
+              aria-describedby="confirm-received-help"
+              value={formState.amountReceived}
+              onChange={(event) => {
+                setFormState({ ...formState, amountReceived: event.target.value });
+                if (fieldErrors.amountReceived) {
+                  setFieldErrors({ ...fieldErrors, amountReceived: "" });
+                }
+              }}
             />
-            <span>
-              Material cost majdoori se kaatna hai (deduct from wages). Default OFF hai taaki
-              material alag track rahe.
-            </span>
-          </label>
+            {fieldErrors.amountReceived ? (
+              <p id="confirm-received-help" className="field-help field-help--error">
+                {fieldErrors.amountReceived}
+              </p>
+            ) : null}
+          </div>
 
-          <div className="well-panel">
-            <div className="money-grid">
-              <div className="money-cell">
-                <span className="money-cell__label">Agreed Wage</span>
-                <span className="money-figure">
-                  {formatINR(Number(formState.wageAgreed || "0") || 0)}
+          <div className="summary-strip" aria-label="Rupaye ka hisaab">
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">Tay Majdoori</span>
+              <span className="summary-strip__value">{formatINR(agreedVal)}</span>
+            </div>
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">Mila + Advance</span>
+              <span className="summary-strip__value">{formatINR(receivedVal + advanceVal)}</span>
+            </div>
+            {materialVal > 0 ? (
+              <div className="summary-strip__row">
+                <span className="summary-strip__label">
+                  Samaan ({formState.deductMaterial ? "Kata" : "Alag"})
                 </span>
+                <span className="summary-strip__value">{formatINR(materialVal)}</span>
               </div>
-              <div className="money-cell">
-                <span className="money-cell__label">Received</span>
-                <span className="money-figure">
-                  {formatINR(Number(formState.amountReceived || "0") || 0)}
-                </span>
-              </div>
-              <div className="money-cell">
-                <span className="money-cell__label">Advance</span>
-                <span className="money-figure">
-                  {formatINR(Number(formState.advanceAmount || "0") || 0)}
-                </span>
-              </div>
-              <div className="money-cell">
-                <span className="money-cell__label">
-                  Material ({formState.deductMaterial ? "Deducted" : "Separate"})
-                </span>
-                <span className="money-figure">
-                  {formatINR(Number(formState.materialCost || "0") || 0)}
-                </span>
-              </div>
-              <div className="money-cell">
-                <span className="money-cell__label">Pending Dues</span>
-                <span className="money-figure">
-                  <strong>{formatINR(livePending)}</strong>
-                </span>
-              </div>
+            ) : null}
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">
+                <strong>Baki Len-Den</strong>
+              </span>
+              <span className="hero-balance__stat-value">
+                <strong>Baki: {formatINR(livePending)}</strong>
+              </span>
             </div>
           </div>
+
+          <details ref={optionalDetailsRef} className="details-box">
+            <summary>Aur details dekhein / badlein</summary>
+            <div className="details-box__body">
+              <div className="transcript-box">
+                <span className="field-label">Aapne jo bola (save rahega)</span>
+                <p>{formState.rawTranscript}</p>
+              </div>
+
+              <div className="form-grid-2">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="confirm-hours">
+                    Kitne ghante
+                  </label>
+                  <input
+                    id="confirm-hours"
+                    type="number"
+                    name="hoursWorked"
+                    min={0}
+                    max={24}
+                    step={0.5}
+                    inputMode="decimal"
+                    className="field-input"
+                    aria-invalid={Boolean(fieldErrors.hoursWorked)}
+                    aria-describedby="confirm-hours-help"
+                    value={formState.hoursWorked}
+                    onChange={(event) =>
+                      setFormState({ ...formState, hoursWorked: event.target.value })
+                    }
+                  />
+                  {fieldErrors.hoursWorked ? (
+                    <p id="confirm-hours-help" className="field-help field-help--error">
+                      {fieldErrors.hoursWorked}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="confirm-location">
+                    Site / Jagah
+                  </label>
+                  <input
+                    id="confirm-location"
+                    type="text"
+                    name="location"
+                    className="field-input"
+                    placeholder="Vaishali Nagar Site B"
+                    value={formState.location}
+                    onChange={(event) =>
+                      setFormState({ ...formState, location: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="form-grid-2">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="confirm-material-cost">
+                    Samaan ka kharch (₹)
+                  </label>
+                  <input
+                    id="confirm-material-cost"
+                    type="number"
+                    name="materialCost"
+                    min={0}
+                    step={1}
+                    inputMode="numeric"
+                    className="field-input"
+                    aria-invalid={Boolean(fieldErrors.materialCost)}
+                    aria-describedby="confirm-material-help"
+                    value={formState.materialCost}
+                    onChange={(event) =>
+                      setFormState({ ...formState, materialCost: event.target.value })
+                    }
+                  />
+                  {fieldErrors.materialCost ? (
+                    <p id="confirm-material-help" className="field-help field-help--error">
+                      {fieldErrors.materialCost}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="confirm-materials-note">
+                    Samaan ka note
+                  </label>
+                  <input
+                    id="confirm-materials-note"
+                    type="text"
+                    name="materialsNote"
+                    className="field-input"
+                    placeholder="Roller, primer, tape"
+                    value={formState.materialsNote}
+                    onChange={(event) =>
+                      setFormState({ ...formState, materialsNote: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="confirm-skills">
+                  Hunar Tags
+                </label>
+                <input
+                  id="confirm-skills"
+                  type="text"
+                  name="skills"
+                  className="field-input"
+                  placeholder="Putty, Primer, Painting"
+                  value={formState.skillsText}
+                  onChange={(event) =>
+                    setFormState({ ...formState, skillsText: event.target.value })
+                  }
+                />
+              </div>
+
+              <label className="check-row" htmlFor="confirm-deduct-material">
+                <input
+                  id="confirm-deduct-material"
+                  type="checkbox"
+                  checked={formState.deductMaterial}
+                  onChange={(event) =>
+                    setFormState({ ...formState, deductMaterial: event.target.checked })
+                  }
+                />
+                <span>Samaan ka kharch majdoori se kaatein</span>
+              </label>
+            </div>
+          </details>
 
           {saveError ? (
             <div className="well-panel--error well-panel" role="alert">
@@ -1087,11 +1073,11 @@ export function VoiceWorkLogTab({
           <div className="action-row">
             <button type="submit" className="btn btn--primary" disabled={saving} aria-busy={saving}>
               {saving ? (
-                <progress className="loading-spinner" aria-label="Saving record" />
+                <progress className="loading-spinner" aria-label="Save ho raha hai" />
               ) : (
                 <Save size={18} aria-hidden="true" />
               )}
-              <span>{saving ? "Saving…" : "Confirm & Save Entry"}</span>
+              <span>{saving ? "Save ho raha hai…" : "Save Karein"}</span>
             </button>
           </div>
         </form>
@@ -1102,7 +1088,7 @@ export function VoiceWorkLogTab({
           <div className="action-row">
             <CheckCircle2 size={20} aria-hidden="true" />
             <p>
-              <strong>Record saved:</strong> {savedBanner.taskSummary} (Pending:{" "}
+              <strong>Record save ho gaya:</strong> {savedBanner.taskSummary} (Baki:{" "}
               <span className="money-figure">{formatINR(savedBanner.pendingAmount)}</span>)
             </p>
           </div>
@@ -1112,7 +1098,7 @@ export function VoiceWorkLogTab({
               className="btn btn--quiet whitespace-nowrap"
               onClick={onOpenPassport}
             >
-              View in Work Passport
+              Mera Hisaab Mein Dekhein
             </button>
           </div>
         </div>

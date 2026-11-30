@@ -97,21 +97,21 @@ export function NavigationDrawer({
       });
       const payload = (await response.json()) as { worker?: WorkerDto; error?: string } & Partial<WorkerDto>;
       if (!response.ok) {
-        throw new Error(payload.error || "Could not update public share settings.");
+        throw new Error(payload.error || "Share link update nahi ho paya.");
       }
       const updated = payload.worker ?? (payload.id ? (payload as WorkerDto) : null);
       if (updated) {
         onWorkerUpdated(updated);
         onAnnounce(
           action === "regenerate"
-            ? `Public Passport link regenerated to ${updated.publicSlug}`
+            ? `Naya share link ban gaya: ${updated.publicSlug}`
             : updated.publicEnabled
-              ? "Public Work Passport sharing enabled"
-              : "Public Work Passport sharing paused",
+              ? "Mera Kaam Share Link chalu ho gaya"
+              : "Mera Kaam Share Link band ho gaya",
         );
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Share update failed.";
+      const msg = err instanceof Error ? err.message : "Share link update nahi ho paya.";
       setSlugError(msg);
       onAnnounce(msg);
     } finally {
@@ -124,10 +124,10 @@ export function NavigationDrawer({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      onAnnounce("Public Work Passport link copied to clipboard");
+      onAnnounce("Public link copy ho gaya");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      onAnnounce(`Share URL: ${shareUrl}`);
+      onAnnounce(`Share link: ${shareUrl}`);
     }
   }
 
@@ -148,62 +148,67 @@ export function NavigationDrawer({
       }}
     >
       <div ref={trackRef} className="drawer-track">
-        <aside ref={sheetRef} className="drawer-sheet" aria-label="Account and app settings">
+        <aside ref={sheetRef} className="drawer-sheet" aria-label="Meri profile aur settings">
           <div className="ledger-entry__head">
             <h2 id="drawer-title" className="section-head">
-              Account and Settings
+              Meri Profile aur Settings
             </h2>
             <button
               type="button"
               className="icon-btn"
               onClick={onClose}
-              aria-label="Close navigation menu"
+              aria-label="Menu band karein"
             >
               <X size={20} aria-hidden="true" />
             </button>
           </div>
 
-          <section className="section-stack" aria-labelledby="drawer-persona-head">
+          <section className="drawer-section" aria-labelledby="drawer-persona-head">
             <h3 id="drawer-persona-head" className="sub-head">
-              Switch Worker Persona
+              Demo Kaamgar Badlein
             </h3>
-            <div className="ledger-list">
-              {workers.map((w) => {
-                const isActive = w.id === activeWorker.id;
-                return (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className="persona-btn"
-                    aria-pressed={isActive}
-                    onClick={() => {
-                      onSelectWorker(w.id);
-                      onClose();
-                    }}
-                  >
-                    <UserCheck size={18} aria-hidden="true" />
-                    <span className="flex flex-col">
-                      <span>{w.fullName}</span>
-                      <span className="kpi-sub">
-                        {w.primaryTrade}
-                        {w.city ? `, ${w.city}` : ""}
-                        {typeof w.workLogCount === "number" ? ` (${w.workLogCount} logs)` : ""}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <details className="details-box">
+              <summary>Profile Chunein (Demo)</summary>
+              <div className="details-box__body">
+                <div className="ledger-list">
+                  {workers.map((w) => {
+                    const isActive = w.id === activeWorker.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        className="persona-btn"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          onSelectWorker(w.id);
+                          onClose();
+                        }}
+                      >
+                        <UserCheck size={18} aria-hidden="true" />
+                        <span className="flex flex-col">
+                          <span>{w.fullName}</span>
+                          <span className="kpi-sub">
+                            {w.primaryTrade}
+                            {w.city ? `, ${w.city}` : ""}
+                            {typeof w.workLogCount === "number" ? ` (${w.workLogCount} kaam)` : ""}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </details>
           </section>
 
-          <section className="well-panel section-stack" aria-labelledby="drawer-share-head">
+          <section className="drawer-section" aria-labelledby="drawer-share-head">
             <h3 id="drawer-share-head" className="sub-head">
-              Public Work Passport
+              Mera Kaam Share Link
             </h3>
             <p className="field-help">
               Status:{" "}
               <strong>
-                {activeWorker.publicEnabled ? "Public sharing ON" : "Public sharing paused"}
+                {activeWorker.publicEnabled ? "Link Chalu Hai" : "Link Band Hai"}
               </strong>
             </p>
             <p className="money-figure">/passport/{activeWorker.publicSlug}</p>
@@ -216,10 +221,10 @@ export function NavigationDrawer({
                 onClick={() => handleSlugAction("toggle")}
               >
                 {slugBusy ? (
-                  <progress className="loading-spinner" aria-label="Updating sharing" />
+                  <progress className="loading-spinner" aria-label="Link badal rahe hain" />
                 ) : null}
                 <span>
-                  {activeWorker.publicEnabled ? "Pause Public Link" : "Enable Public Link"}
+                  {activeWorker.publicEnabled ? "Link Band Karein" : "Link Chalu Karein"}
                 </span>
               </button>
               <button
@@ -229,14 +234,14 @@ export function NavigationDrawer({
                 onClick={() => handleSlugAction("regenerate")}
               >
                 <RefreshCw size={16} aria-hidden="true" />
-                <span>New Random Link</span>
+                <span>Naya Link Banayein</span>
               </button>
             </div>
 
             <div className="action-row">
               <button type="button" className="btn btn--quiet" onClick={handleCopyShareLink}>
                 {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                <span>{copied ? "Public Link Copied" : "Copy Public Link"}</span>
+                <span>{copied ? "Link Copy Ho Gaya" : "Link Copy Karein"}</span>
               </button>
               <a
                 className="btn btn--quiet"
@@ -245,7 +250,7 @@ export function NavigationDrawer({
                 rel="noopener noreferrer"
               >
                 <ExternalLink size={16} aria-hidden="true" />
-                <span>View Public Page</span>
+                <span>Public Page Dekhein</span>
               </a>
             </div>
 
@@ -254,28 +259,26 @@ export function NavigationDrawer({
             </p>
           </section>
 
-          <section className="well-panel section-stack" aria-labelledby="drawer-wispr-head">
+          <section className="drawer-section" aria-labelledby="drawer-wispr-head">
             <h3 id="drawer-wispr-head" className="sub-head">
-              Voice &amp; Wispr Flow Guide
+              Awaaz se Kaise Likhein
             </h3>
             <p className="field-help">
-              Tap Speak &amp; Log to dictate directly with your browser mic in Hinglish or Hindi,
-              or focus the text box and trigger Wispr Flow on your keyboard to insert spoken text.
+              Mic button dabayein ya text box pe tap karke Wispr Flow se Hindi/Hinglish mein bolein.
             </p>
             <p className="field-help">
-              Wispr Flow MCP is only optional Notetaker context for developer workflows and does not
-              capture live app audio.
+              Bolne ke baad kaam, tareekh aur rupaye ki details khud bhar jayengi, jinhe aap save
+              karne se pehle badal sakte hain.
             </p>
           </section>
 
-          <section className="well-panel--warn well-panel section-stack" aria-labelledby="drawer-trust-head">
+          <section className="drawer-section" aria-labelledby="drawer-trust-head">
             <h3 id="drawer-trust-head" className="sub-head">
               <ShieldAlert size={18} aria-hidden="true" className="inline-icon" />
-              Credibility Notice
+              Zaroori Baat
             </h3>
             <p className="field-help">
-              KaamKatha keeps a worker-controlled, timestamped work ledger. It does not adjudicate
-              legal disputes or guarantee employer payment.
+              Yeh aapka khud ka likha hua kaam aur hisaab hai.
             </p>
           </section>
         </aside>

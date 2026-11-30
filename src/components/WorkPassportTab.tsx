@@ -82,7 +82,6 @@ export function WorkPassportTab({
   } | null>(null);
   const [previewAttachment, setPreviewAttachment] = useState<AttachmentDto | null>(null);
 
-  // Sync whenever worker or server refresh updates initialRecords and no active search filter overrides it.
   useEffect(() => {
     if (!searchQuery.trim() && !employerFilter) {
       setRecords(initialRecords);
@@ -91,7 +90,6 @@ export function WorkPassportTab({
     }
   }, [worker.id, initialRecords, initialNextCursor, initialHasMore, searchQuery, employerFilter]);
 
-  // Reset filters when switching worker personas.
   useEffect(() => {
     setSearchQuery("");
     setEmployerFilter("");
@@ -132,7 +130,7 @@ export function WorkPassportTab({
       const response = await fetch(`/api/records?${params.toString()}`);
       const data = (await response.json()) as PaginatedResponse<WorkLogDto> & { error?: string };
       if (!response.ok) {
-        throw new Error(data.error || "Could not load work history.");
+        throw new Error(data.error || "Hisaab load nahi ho paaya.");
       }
 
       setRecords((prev) => {
@@ -143,7 +141,7 @@ export function WorkPassportTab({
       setNextCursor(data.nextCursor);
       setHasMore(data.hasMore);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load work records.";
+      const msg = err instanceof Error ? err.message : "Records load nahi ho paaye.";
       setFetchError(msg);
       onAnnounce(msg);
     } finally {
@@ -157,10 +155,10 @@ export function WorkPassportTab({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      onAnnounce("Public Work Passport link copied");
+      onAnnounce("Share link copy ho gayi");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      onAnnounce(`Share URL: ${shareUrl}`);
+      onAnnounce(`Share link: ${shareUrl}`);
     }
   }
 
@@ -198,18 +196,17 @@ export function WorkPassportTab({
       });
       const data = (await response.json()) as { record?: WorkLogDto; error?: string } & Partial<WorkLogDto>;
       if (!response.ok) {
-        throw new Error(data.error || "Quick edit failed on server.");
+        throw new Error(data.error || "Badlaav save nahi ho paaya.");
       }
       const updated = data.record ?? (data.id ? (data as WorkLogDto) : optimisticLog);
       setRecords((prev) => prev.map((r) => (r.id === logId ? updated : r)));
-      onAnnounce("Work record updated");
+      onAnnounce("Record update ho gaya");
       await onDataChanged();
     } catch (err) {
-      // Roll back optimistically updated row immediately and offer Retry.
       setRecords(previousRecords);
-      const msg = err instanceof Error ? err.message : "Could not save edit.";
+      const msg = err instanceof Error ? err.message : "Badlaav save nahi ho paaya.";
       setFailedEdit({ id: logId, payload, message: msg });
-      onAnnounce(`Edit rolled back: ${msg}`);
+      onAnnounce(`Badlaav wapas ho gaya: ${msg}`);
     }
   }
 
@@ -272,7 +269,7 @@ export function WorkPassportTab({
       <div className="ledger-entry__head">
         <div>
           <h2 id="passport-tab-heading" className="section-head">
-            Work Passport &amp; History
+            Mera Hisaab
           </h2>
           <p className="field-help">
             <span>{worker.fullName}</span>
@@ -281,52 +278,25 @@ export function WorkPassportTab({
           </p>
         </div>
         <span className="status-pill" role="status">
-          Worker-recorded
+          Khud ka record
         </span>
       </div>
 
-      <div className="kpi-strip" role="region" aria-label="Work Passport summary figures">
-        <div className="kpi-cell">
-          <span className="kpi-title">Total Days Worked</span>
-          <span className="kpi-value">{kpis.totalDaysWorked}</span>
-          <span className="kpi-sub">{kpis.totalRecords} records</span>
+      <div className="hero-balance" role="region" aria-label="Hisaab ka khulaasa">
+        <div className="hero-balance__main">
+          <span className="hero-balance__label">Total Baki</span>
+          <span className="hero-balance__amount">{formatINR(kpis.totalPending)}</span>
         </div>
-        <div className="kpi-cell">
-          <span className="kpi-title">Agreed Wages</span>
-          <span className="kpi-value">{formatINR(kpis.totalAgreed)}</span>
-          <span className="kpi-sub">Total kaam tay</span>
-        </div>
-        <div className="kpi-cell">
-          <span className="kpi-title">Received + Advances</span>
-          <span className="kpi-value">{formatINR(kpis.totalReceived)}</span>
-          <span className="kpi-sub">Incl. {formatINR(kpis.totalAdvances)} advance</span>
-        </div>
-        <div className="kpi-cell">
-          <span className="kpi-title">Pending Dues</span>
-          <span className="kpi-value">{formatINR(kpis.totalPending)}</span>
-          <span className="kpi-sub">Baki len-den</span>
-        </div>
-      </div>
-
-      <p className="field-help">
-        Material cost tracked separately:{" "}
-        <span className="money-figure">{formatINR(kpis.totalMaterialCost)}</span> (worker-controlled
-        record, does not adjudicate legal disputes).
-      </p>
-
-      <div className="section-stack">
-        <h3 className="sub-head">Tagged Skills</h3>
-        {skills.length > 0 ? (
-          <div className="action-row">
-            {skills.map((skill) => (
-              <span key={skill.name} className="skill-pill">
-                {skill.name} ({skill.count})
-              </span>
-            ))}
+        <div className="hero-balance__sub">
+          <div className="hero-balance__stat">
+            <span className="hero-balance__stat-label">Total Kamayi</span>
+            <span className="hero-balance__stat-value">{formatINR(kpis.totalAgreed)}</span>
           </div>
-        ) : (
-          <p className="field-help">Skills will appear automatically as you log work.</p>
-        )}
+          <div className="hero-balance__stat">
+            <span className="hero-balance__stat-label">Din Kaam Kiya</span>
+            <span className="hero-balance__stat-value">{kpis.totalDaysWorked}</span>
+          </div>
+        </div>
       </div>
 
       <div className="action-row">
@@ -336,7 +306,7 @@ export function WorkPassportTab({
           download
         >
           <Download size={18} aria-hidden="true" />
-          <span>Download Passport PDF</span>
+          <span>PDF Download</span>
         </a>
         <button type="button" className="btn btn--quiet" onClick={handleCopyShareLink}>
           {copiedLink ? (
@@ -344,26 +314,53 @@ export function WorkPassportTab({
           ) : (
             <Copy size={16} aria-hidden="true" />
           )}
-          <span>{copiedLink ? "Public Link Copied" : "Copy Public Link"}</span>
+          <span>{copiedLink ? "Link Copy Ho Gayi" : "Share Link"}</span>
         </button>
-        <a
-          className="btn btn--quiet"
-          href={`/passport/${worker.publicSlug}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalLink size={16} aria-hidden="true" />
-          <span>View Public Page</span>
-        </a>
       </div>
 
       {!worker.publicEnabled ? (
-        <p className="field-help">
-          Public sharing is currently paused. Re-enable it from the top-left menu anytime.
-        </p>
+        <p className="field-help">Public sharing band hai. Menu se chalu kar sakte hain.</p>
       ) : null}
 
-      <search aria-label="Filter work history">
+      <details className="details-box">
+        <summary>Hunar aur Public Page ({skills.length})</summary>
+        <div className="details-box__body">
+          {skills.length > 0 ? (
+            <div className="action-row">
+              {skills.map((skill) => (
+                <span key={skill.name} className="skill-pill">
+                  {skill.name} ({skill.count})
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="field-help">Kaam likhne par hunar yahan dikhenge.</p>
+          )}
+          <div className="summary-strip">
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">Kul Mila + Advance</span>
+              <span className="summary-strip__value">{formatINR(kpis.totalReceived)}</span>
+            </div>
+            <div className="summary-strip__row">
+              <span className="summary-strip__label">Samaan ka kharch alag</span>
+              <span className="summary-strip__value">{formatINR(kpis.totalMaterialCost)}</span>
+            </div>
+          </div>
+          <div className="action-row">
+            <a
+              className="btn btn--quiet"
+              href={`/passport/${worker.publicSlug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={16} aria-hidden="true" />
+              <span>Public Page Dekhein</span>
+            </a>
+          </div>
+        </div>
+      </details>
+
+      <search aria-label="Purana kaam khojein">
         <form
           className="filter-bar"
           onSubmit={(event) => {
@@ -391,7 +388,7 @@ export function WorkPassportTab({
 
           <div className="field-group">
             <label className="field-label" htmlFor="passport-employer">
-              Employer Filter
+              Thekedar
             </label>
             <select
               id="passport-employer"
@@ -403,7 +400,7 @@ export function WorkPassportTab({
                 fetchFilteredRecords(searchQuery, nextEmp);
               }}
             >
-              <option value="">All employers</option>
+              <option value="">Sabhi thekedar</option>
               {employers.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.name}
@@ -416,9 +413,7 @@ export function WorkPassportTab({
 
       {failedEdit ? (
         <div className="well-panel--error well-panel section-stack" role="alert">
-          <p className="field-help--error">
-            Quick edit reverted: {failedEdit.message}
-          </p>
+          <p className="field-help--error">Badlaav wapas ho gaya: {failedEdit.message}</p>
           <div className="action-row">
             <button
               type="button"
@@ -443,14 +438,14 @@ export function WorkPassportTab({
               }}
             >
               <RotateCcw size={16} aria-hidden="true" />
-              <span>Retry Edit</span>
+              <span>Dobara Karein</span>
             </button>
             <button
               type="button"
               className="btn btn--quiet"
               onClick={() => setFailedEdit(null)}
             >
-              Dismiss
+              Band Karein
             </button>
           </div>
         </div>
@@ -465,24 +460,22 @@ export function WorkPassportTab({
               className="btn btn--quiet"
               onClick={() => fetchFilteredRecords(searchQuery, employerFilter)}
             >
-              Retry Loading
+              Dobara Load Karein
             </button>
           </div>
         </div>
       ) : null}
 
       {loading ? (
-        <div className="ledger-list" aria-label="Loading work history">
+        <div className="ledger-list" aria-label="Kaam load ho raha hai">
           <div className="skeleton-block" />
           <div className="skeleton-block" />
           <div className="skeleton-block" />
         </div>
       ) : records.length === 0 ? (
         <div className="well-panel section-stack">
-          <h3 className="sub-head">No matching work logs</h3>
-          <p className="field-help">
-            Record your first daily shift by voice or clear the active filter.
-          </p>
+          <h3 className="sub-head">Koi kaam nahi mila</h3>
+          <p className="field-help">Bolkar apna pehla kaam likhein ya filter hata dein.</p>
           <div className="action-row">
             {searchQuery || employerFilter ? (
               <button
@@ -494,11 +487,11 @@ export function WorkPassportTab({
                   fetchFilteredRecords("", "");
                 }}
               >
-                Reset Filters
+                Filter Hatayein
               </button>
             ) : (
               <button type="button" className="btn btn--primary" onClick={onGoToLog}>
-                Speak Your First Entry
+                Pehla Kaam Likhein
               </button>
             )}
           </div>
@@ -508,18 +501,20 @@ export function WorkPassportTab({
           {records.map((log) => {
             const isEditing = editing?.id === log.id;
             return (
-              <article key={log.id} className="ledger-entry">
-                <div className="ledger-entry__head">
-                  <div>
-                    <h3 className="sub-head">{log.taskSummary}</h3>
-                    <p className="field-help">
+              <article key={log.id} className="entry-row">
+                <div className="entry-row__top">
+                  <div className="entry-row__main">
+                    <h3 className="entry-row__title">{log.taskSummary}</h3>
+                    <p className="entry-row__meta">
                       <span>{formatDateDisplayIST(log.workDate)}</span>
-                      <span>, {log.employerName || "Direct / Self"}</span>
+                      <span>, {log.employerName || "Direct / Khud"}</span>
                       {log.location ? <span>, {log.location}</span> : null}
-                      <span>, {log.hoursWorked} hrs</span>
                     </p>
                   </div>
-                  <div className="action-row">
+                  <div className="entry-row__aside">
+                    <span className="entry-row__balance">
+                      <strong>Baki: {formatINR(log.pendingAmount)}</strong>
+                    </span>
                     {log.invoiceNumber ? (
                       <span
                         className={`status-pill ${
@@ -533,63 +528,11 @@ export function WorkPassportTab({
                         }`}
                       >
                         <Lock size={13} aria-hidden="true" />
-                        <span>
-                          {log.invoiceNumber} ({log.invoiceStatus})
-                        </span>
+                        <span>{log.invoiceNumber}</span>
                       </span>
                     ) : (
-                      <span className="status-pill">Unbilled</span>
+                      <span className="status-pill">Bina Bill</span>
                     )}
-                    {!isEditing ? (
-                      <button
-                        type="button"
-                        className="btn btn--quiet"
-                        onClick={() => startQuickEdit(log)}
-                      >
-                        <Pencil size={15} aria-hidden="true" />
-                        <span>Edit Entry</span>
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                {log.skills.length > 0 ? (
-                  <div className="action-row">
-                    {log.skills.map((skill) => (
-                      <span key={skill} className="skill-pill">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-
-                <div className="money-grid">
-                  <div className="money-cell">
-                    <span className="money-cell__label">Agreed</span>
-                    <span className="money-figure">{formatINR(log.wageAgreed)}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Received</span>
-                    <span className="money-figure">{formatINR(log.amountReceived)}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Advance</span>
-                    <span className="money-figure">{formatINR(log.advanceAmount)}</span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">
-                      Material ({log.deductMaterial ? "Deducted" : "Separate"})
-                    </span>
-                    <span className="money-figure">
-                      {formatINR(log.materialCost)}
-                      {log.materialsNote ? ` (${log.materialsNote})` : ""}
-                    </span>
-                  </div>
-                  <div className="money-cell">
-                    <span className="money-cell__label">Pending</span>
-                    <span className="money-figure">
-                      <strong>{formatINR(log.pendingAmount)}</strong>
-                    </span>
                   </div>
                 </div>
 
@@ -604,22 +547,76 @@ export function WorkPassportTab({
                       >
                         <img
                           src={att.fileUrl}
-                          alt={att.caption || `${log.taskSummary} attachment`}
+                          alt={att.caption || `${log.taskSummary} photo`}
                           width={48}
                           height={48}
                         />
-                        <span>{att.caption || "View Photo"}</span>
+                        <span>{att.caption || "Photo Dekhein"}</span>
                       </button>
                     ))}
                   </div>
                 ) : null}
 
-                <details>
-                  <summary className="field-help cursor-pointer">
-                    Original spoken transcript
-                  </summary>
-                  <p className="field-help mt-1">{log.rawTranscript}</p>
-                </details>
+                {!isEditing ? (
+                  <details className="details-box">
+                    <summary>Puri detail dekhein / badlein</summary>
+                    <div className="details-box__body">
+                      <div className="summary-strip">
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Tay</span>
+                          <span className="summary-strip__value">{formatINR(log.wageAgreed)}</span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Mila</span>
+                          <span className="summary-strip__value">
+                            {formatINR(log.amountReceived)}
+                          </span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Advance</span>
+                          <span className="summary-strip__value">
+                            {formatINR(log.advanceAmount)}
+                          </span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">
+                            Samaan ({log.deductMaterial ? "Kata" : "Alag"})
+                          </span>
+                          <span className="summary-strip__value">
+                            {formatINR(log.materialCost)}
+                            {log.materialsNote ? ` (${log.materialsNote})` : ""}
+                          </span>
+                        </div>
+                      </div>
+
+                      {log.skills.length > 0 ? (
+                        <div className="action-row">
+                          {log.skills.map((skill) => (
+                            <span key={skill} className="skill-pill">
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <p className="field-help">{log.hoursWorked} ghante kaam</p>
+                      {log.rawTranscript ? (
+                        <p className="field-help">Bola tha: {log.rawTranscript}</p>
+                      ) : null}
+
+                      <div className="action-row">
+                        <button
+                          type="button"
+                          className="btn btn--quiet"
+                          onClick={() => startQuickEdit(log)}
+                        >
+                          <Pencil size={15} aria-hidden="true" />
+                          <span>Detail Badlein</span>
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                ) : null}
 
                 {isEditing && editing ? (
                   <form
@@ -628,13 +625,13 @@ export function WorkPassportTab({
                   >
                     <p className="field-help">
                       {editing.lockedByInvoice
-                        ? "Invoiced record: amounts and client are locked. You can update task summary, site, or material notes."
-                        : "Quick Edit updates immediately and syncs with the server."}
+                        ? "Bill ho chuka record: sirf kaam aur samaan note badal sakte hain."
+                        : "Badlaav turant save hoga."}
                     </p>
                     <div className="form-grid-2">
                       <div className="field-group">
                         <label className="field-label" htmlFor={`edit-task-${log.id}`}>
-                          Task Summary
+                          Kaam ka vivaran
                         </label>
                         <input
                           id={`edit-task-${log.id}`}
@@ -650,7 +647,7 @@ export function WorkPassportTab({
                       </div>
                       <div className="field-group">
                         <label className="field-label" htmlFor={`edit-loc-${log.id}`}>
-                          Location
+                          Jagah
                         </label>
                         <input
                           id={`edit-loc-${log.id}`}
@@ -666,7 +663,7 @@ export function WorkPassportTab({
 
                     <div className="field-group">
                       <label className="field-label" htmlFor={`edit-matnote-${log.id}`}>
-                        Materials Note
+                        Samaan ka note
                       </label>
                       <input
                         id={`edit-matnote-${log.id}`}
@@ -683,7 +680,7 @@ export function WorkPassportTab({
                       <div className="form-grid-2">
                         <div className="field-group">
                           <label className="field-label" htmlFor={`edit-wage-${log.id}`}>
-                            Agreed Wage (₹)
+                            Tay Majdoori (₹)
                           </label>
                           <input
                             id={`edit-wage-${log.id}`}
@@ -720,14 +717,14 @@ export function WorkPassportTab({
                     <div className="action-row">
                       <button type="submit" className="btn btn--primary">
                         <Save size={16} aria-hidden="true" />
-                        <span>Save Changes</span>
+                        <span>Badlein Save Karein</span>
                       </button>
                       <button
                         type="button"
                         className="btn btn--quiet"
                         onClick={() => setEditing(null)}
                       >
-                        Cancel
+                        Rehne Dein
                       </button>
                     </div>
                   </form>
@@ -748,9 +745,9 @@ export function WorkPassportTab({
                 }
               >
                 {loadingMore ? (
-                  <progress className="loading-spinner" aria-label="Loading more logs" />
+                  <progress className="loading-spinner" aria-label="Aur kaam load ho raha hai" />
                 ) : null}
-                <span>{loadingMore ? "Loading…" : "Load More Entries"}</span>
+                <span>{loadingMore ? "Load ho raha hai…" : "Aur Dekhein"}</span>
               </button>
             </div>
           ) : null}
@@ -775,12 +772,12 @@ export function WorkPassportTab({
           <div className="section-stack">
             <div className="ledger-entry__head">
               <h3 id="photo-preview-title" className="sub-head">
-                {previewAttachment.caption || "Work Site / Receipt Photo"}
+                {previewAttachment.caption || "Kaam ki Photo"}
               </h3>
               <button
                 type="button"
                 className="icon-btn"
-                aria-label="Close photo preview"
+                aria-label="Photo preview band karein"
                 onClick={() => setPreviewAttachment(null)}
               >
                 <X size={20} aria-hidden="true" />
@@ -788,7 +785,7 @@ export function WorkPassportTab({
             </div>
             <img
               src={previewAttachment.fileUrl}
-              alt={previewAttachment.caption || "Work receipt preview"}
+              alt={previewAttachment.caption || "Kaam ki photo"}
               width={640}
               height={480}
               className="thumb-img"

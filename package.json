@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
-    "start": "next start --port 3000",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
+    "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "db:push": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');fs.mkdirSync(path.join(process.cwd(),'data'),{recursive:true});const db=process.env.DATABASE_URL||('file:'+path.join(process.cwd(),'data','kaamkatha.db'));cp.execSync('npx prisma db push --skip-generate',{stdio:'inherit',env:{...process.env,DATABASE_URL:db}});\"",

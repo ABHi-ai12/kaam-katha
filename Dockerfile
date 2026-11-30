@@ -14,6 +14,7 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 \
+    DOCKER_BUILD=1 \
     DATABASE_URL=file:/app/data/kaamkatha.db
 RUN npx prisma generate \
   && npm run build \

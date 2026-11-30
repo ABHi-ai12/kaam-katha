@@ -16,9 +16,9 @@
 
 | Pillar | Purpose | Key Files |
 | --- | --- | --- |
-| **Bol Kar Likhein** | Parse Hinglish voice notes (numbers, mid-sentence corrections, negations, IST dates) into editable attendance & integer-rupee ledger records with original transcript preserved | `src/components/VoiceWorkLogTab.tsx`, `src/lib/parser.ts`, `src/app/api/parse-voice/route.ts`, `src/app/api/records/route.ts` |
-| **Mera Kaam Passport** | Track days worked, agreed wages, advances/receipts (never double-counted), separate material costs, multi-page PDF exports, and privacy-filtered public passport links (`/passport/[slug]`) | `src/components/WorkPassportTab.tsx`, `src/app/passport/[workerSlug]/page.tsx`, `src/lib/dto.ts`, `src/lib/pdf.ts` |
-| **Bill & Yaad Dilaayein** | Match unbilled logs by contractor, generate non-duplicated itemized invoices (`409` conflict guard), export single-page PDFs, open pre-filled WhatsApp `wa.me` reminders, and record partial/paid/disputed updates | `src/components/InvoiceReminderTab.tsx`, `src/app/api/invoices/route.ts`, `src/app/api/invoices/[id]/route.ts` |
+| **Kaam Likhein** | Parse Hinglish voice notes (numbers, mid-sentence corrections, negations, IST dates) into editable attendance & integer-rupee ledger records with original transcript preserved | `src/components/VoiceWorkLogTab.tsx`, `src/lib/parser.ts`, `src/app/api/parse-voice/route.ts`, `src/app/api/records/route.ts` |
+| **Mera Hisaab** | Track days worked, agreed wages, advances/receipts (never double-counted), separate material costs, multi-page PDF exports, and privacy-filtered public passport links (`/passport/[slug]`) | `src/components/WorkPassportTab.tsx`, `src/app/passport/[workerSlug]/page.tsx`, `src/lib/dto.ts`, `src/lib/pdf.ts` |
+| **Bill Bhejein** | Match unbilled logs by contractor, generate non-duplicated itemized invoices (`409` conflict guard), export single-page PDFs, open pre-filled WhatsApp `wa.me` reminders, and record partial/paid/disputed updates | `src/components/InvoiceReminderTab.tsx`, `src/app/api/invoices/route.ts`, `src/app/api/invoices/[id]/route.ts` |
 
 ---
 
@@ -86,7 +86,7 @@ docker compose up --build
 
 ## Wispr Flow Dictation & Privacy Boundaries
 
-- **Voice Input & Zero-Mic Fallback:** Focus the Hinglish transcript input in **Bol Kar Likhein** or **Bill & Yaad Dilaayein**, dictate using OS-level **Wispr Flow**, or use keyboard entry and the 1-tap **Load Sample** phrase chips.
+- **Voice Input & Zero-Mic Fallback:** Focus the Hinglish transcript input in **Kaam Likhein** or **Bill Bhejein**, dictate using OS-level **Wispr Flow**, or use keyboard entry and the collapsible **Demo / Sample try karein** phrase chips.
 - **Wispr Flow MCP Clarification:** Wispr Flow's MCP server is optional read-only developer Notetaker context only; KaamKatha never depends on it for speech capture and never transmits worker ledger records to it.
 - **Public Link Privacy:** Public `/passport/[workerSlug]` JSON/HTML/PDF views strip private phone numbers, UPI IDs, internal record IDs, and raw transcripts, displaying a **Worker-recorded (Self-reported)** notice.
 

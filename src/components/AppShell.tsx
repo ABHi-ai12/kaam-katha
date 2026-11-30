@@ -101,7 +101,7 @@ export function AppShell({
       const chosen = workers.find((w) => w.id === workerId);
       if (chosen) {
         syncUrl(activeTab, chosen.publicSlug);
-        setAnnouncement(`Switched worker profile to ${chosen.fullName}`);
+        setAnnouncement(`${chosen.fullName} ki profile khul gayi`);
       }
     } finally {
       setSwitchingWorker(false);
@@ -124,7 +124,7 @@ export function AppShell({
             <button
               type="button"
               className="icon-btn"
-              aria-label="Open menu and worker switcher"
+              aria-label="Menu kholein"
               aria-expanded={drawerOpen}
               aria-controls="kaamkatha-drawer"
               onClick={() => setDrawerOpen(true)}
@@ -140,7 +140,7 @@ export function AppShell({
           <button
             type="button"
             className="worker-chip"
-            aria-label={`Active worker ${passport.worker.fullName}, open switcher`}
+            aria-label={`${passport.worker.fullName}, profile badlein`}
             onClick={() => setDrawerOpen(true)}
           >
             <User size={16} aria-hidden="true" />
@@ -156,8 +156,8 @@ export function AppShell({
 
         {switchingWorker ? (
           <div className="well-panel action-row" role="status">
-            <progress className="loading-spinner" aria-label="Switching worker profile" />
-            <span>Loading worker ledger…</span>
+            <progress className="loading-spinner" aria-label="Profile badal rahe hain" />
+            <span>Hisaab load ho raha hai…</span>
           </div>
         ) : null}
 
@@ -228,7 +228,7 @@ export function AppShell({
         </div>
       </main>
 
-      <nav className="bottom-tabs" aria-label="Primary sections">
+      <nav className="bottom-tabs" aria-label="App sections">
         <div className="bottom-tabs__inner" role="tablist">
           <button
             id="tab-log"
@@ -240,7 +240,7 @@ export function AppShell({
             onClick={() => handleSelectTab("log")}
           >
             <Mic size={18} aria-hidden="true" />
-            <span>Speak &amp; Log</span>
+            <span>Kaam Likhein</span>
           </button>
 
           <button
@@ -253,7 +253,7 @@ export function AppShell({
             onClick={() => handleSelectTab("passport")}
           >
             <FileCheck2 size={18} aria-hidden="true" />
-            <span>Work Passport</span>
+            <span>Mera Hisaab</span>
           </button>
 
           <button
@@ -266,7 +266,7 @@ export function AppShell({
             onClick={() => handleSelectTab("bills")}
           >
             <ReceiptIndianRupee size={18} aria-hidden="true" />
-            <span>Bills &amp; WhatsApp</span>
+            <span>Bill Bhejein</span>
           </button>
         </div>
       </nav>

@@ -27,22 +27,22 @@ export default async function PublicPassportPage({
           <div className="app-header__inner">
             <div className="app-brand">
               <h1 className="app-brand__title">KaamKatha</h1>
-              <p className="app-brand__tagline">Har Kaam Ka Hisaab, Ab Awaaz Ke Saath</p>
+              <p className="app-brand__tagline">Public Kaam Ka Hisaab</p>
             </div>
             <Link className="btn btn--quiet" href="/">
-              Open Worker App
+              App Kholein
             </Link>
           </div>
         </header>
         <main id="main" className="app-main">
           <div className="well-panel section-stack">
-            <h2 className="section-head">Passport unavailable or sharing disabled</h2>
+            <h2 className="section-head">Yeh passport upalabdh nahi hai</h2>
             <p className="field-help">
-              This public Work Passport link does not exist or has been paused by the worker.
+              Yeh public link nahi mila ya kaamgar ne abhi band kar rakha hai.
             </p>
             <div className="action-row">
               <Link className="btn btn--primary" href="/">
-                Go to KaamKatha Home
+                KaamKatha Kholein
               </Link>
             </div>
           </div>
@@ -70,10 +70,10 @@ export default async function PublicPassportPage({
         <div className="app-header__inner">
           <div className="app-brand">
             <p className="app-brand__title">KaamKatha</p>
-            <p className="app-brand__tagline">Public Work Passport</p>
+            <p className="app-brand__tagline">Public Kaam Ka Hisaab</p>
           </div>
           <Link className="btn btn--quiet" href="/">
-            Open Worker App
+            App Kholein
           </Link>
         </div>
       </header>
@@ -90,28 +90,22 @@ export default async function PublicPassportPage({
           <span className="status-pill">{passport.selfReportedLabel}</span>
         </div>
 
-        <div className="kpi-strip" role="region" aria-label="Public Work Passport totals">
-          <div className="kpi-cell">
-            <span className="kpi-title">Total Days Worked</span>
-            <span className="kpi-value">{passport.kpis.totalDaysWorked}</span>
-            <span className="kpi-sub">{passport.kpis.totalRecords} logs</span>
+        <div className="hero-balance" role="region" aria-label="Hisaab ka khulaasa">
+          <div className="hero-balance__main">
+            <span className="hero-balance__label">Total Baki</span>
+            <span className="hero-balance__amount">{formatINR(passport.kpis.totalPending)}</span>
           </div>
-          <div className="kpi-cell">
-            <span className="kpi-title">Agreed Wages</span>
-            <span className="kpi-value">{formatINR(passport.kpis.totalAgreed)}</span>
-            <span className="kpi-sub">Total kaam tay</span>
-          </div>
-          <div className="kpi-cell">
-            <span className="kpi-title">Received + Advances</span>
-            <span className="kpi-value">{formatINR(passport.kpis.totalReceived)}</span>
-            <span className="kpi-sub">
-              Incl. {formatINR(passport.kpis.totalAdvances)} advance
-            </span>
-          </div>
-          <div className="kpi-cell">
-            <span className="kpi-title">Pending Dues</span>
-            <span className="kpi-value">{formatINR(passport.kpis.totalPending)}</span>
-            <span className="kpi-sub">Baki len-den</span>
+          <div className="hero-balance__sub">
+            <div className="hero-balance__stat">
+              <span className="hero-balance__stat-label">Total Kamayi</span>
+              <span className="hero-balance__stat-value">
+                {formatINR(passport.kpis.totalAgreed)}
+              </span>
+            </div>
+            <div className="hero-balance__stat">
+              <span className="hero-balance__stat-label">Din Kaam Kiya</span>
+              <span className="hero-balance__stat-value">{passport.kpis.totalDaysWorked}</span>
+            </div>
           </div>
         </div>
 
@@ -122,81 +116,49 @@ export default async function PublicPassportPage({
             download
           >
             <Download size={18} aria-hidden="true" />
-            <span>Download Public PDF</span>
+            <span>PDF Download</span>
           </a>
         </div>
 
-        <section className="section-stack" aria-labelledby="public-skills-heading">
-          <h2 id="public-skills-heading" className="sub-head">
-            Recorded Skills
-          </h2>
-          {passport.skills.length > 0 ? (
-            <div className="action-row">
-              {passport.skills.map((skill) => (
-                <span key={skill.name} className="skill-pill">
-                  {skill.name} ({skill.count})
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="field-help">No skills listed yet.</p>
-          )}
-        </section>
+        <details className="details-box">
+          <summary>Hunar ({passport.skills.length})</summary>
+          <div className="details-box__body">
+            {passport.skills.length > 0 ? (
+              <div className="action-row">
+                {passport.skills.map((skill) => (
+                  <span key={skill.name} className="skill-pill">
+                    {skill.name} ({skill.count})
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="field-help">Abhi koi hunar nahi hai.</p>
+            )}
+          </div>
+        </details>
 
         <section className="section-stack" aria-labelledby="public-history-heading">
           <h2 id="public-history-heading" className="sub-head">
-            Work Ledger History
+            Kaam ka Hisaab
           </h2>
           {passport.logs.length === 0 ? (
-            <p className="field-help">No public work entries recorded yet.</p>
+            <p className="field-help">Abhi koi kaam ka record nahi hai.</p>
           ) : (
             <div className="ledger-list">
               {passport.logs.map((entry, idx) => (
-                <article key={`${entry.workDate}-${idx}`} className="ledger-entry">
-                  <div className="ledger-entry__head">
-                    <div>
-                      <h3 className="sub-head">{entry.taskSummary}</h3>
-                      <p className="field-help">
+                <article key={`${entry.workDate}-${idx}`} className="entry-row">
+                  <div className="entry-row__top">
+                    <div className="entry-row__main">
+                      <h3 className="entry-row__title">{entry.taskSummary}</h3>
+                      <p className="entry-row__meta">
                         <span>{formatDateDisplayIST(entry.workDate)}</span>
                         {entry.employerName ? <span>, {entry.employerName}</span> : null}
                         {entry.location ? <span>, {entry.location}</span> : null}
-                        <span>, {entry.hoursWorked} hrs</span>
                       </p>
                     </div>
-                    <span className="status-pill">Self-reported</span>
-                  </div>
-
-                  {entry.skills.length > 0 ? (
-                    <div className="action-row">
-                      {entry.skills.map((s) => (
-                        <span key={s} className="skill-pill">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  <div className="money-grid">
-                    <div className="money-cell">
-                      <span className="money-cell__label">Agreed</span>
-                      <span className="money-figure">{formatINR(entry.wageAgreed)}</span>
-                    </div>
-                    <div className="money-cell">
-                      <span className="money-cell__label">Received</span>
-                      <span className="money-figure">{formatINR(entry.amountReceived)}</span>
-                    </div>
-                    <div className="money-cell">
-                      <span className="money-cell__label">Advance</span>
-                      <span className="money-figure">{formatINR(entry.advanceAmount)}</span>
-                    </div>
-                    <div className="money-cell">
-                      <span className="money-cell__label">Material</span>
-                      <span className="money-figure">{formatINR(entry.materialCost)}</span>
-                    </div>
-                    <div className="money-cell">
-                      <span className="money-cell__label">Pending</span>
-                      <span className="money-figure">
-                        <strong>{formatINR(entry.pendingAmount)}</strong>
+                    <div className="entry-row__aside">
+                      <span className="entry-row__balance">
+                        <strong>Baki: {formatINR(entry.pendingAmount)}</strong>
                       </span>
                     </div>
                   </div>
@@ -207,7 +169,7 @@ export default async function PublicPassportPage({
                         <img
                           key={url}
                           src={url}
-                          alt={`${entry.taskSummary} proof ${photoIndex + 1}`}
+                          alt={`${entry.taskSummary} photo ${photoIndex + 1}`}
                           width={64}
                           height={64}
                           className="thumb-img"
@@ -215,6 +177,50 @@ export default async function PublicPassportPage({
                       ))}
                     </div>
                   ) : null}
+
+                  <details className="details-box">
+                    <summary>Puri detail dekhein</summary>
+                    <div className="details-box__body">
+                      <div className="summary-strip">
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Tay</span>
+                          <span className="summary-strip__value">
+                            {formatINR(entry.wageAgreed)}
+                          </span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Mila</span>
+                          <span className="summary-strip__value">
+                            {formatINR(entry.amountReceived)}
+                          </span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Advance</span>
+                          <span className="summary-strip__value">
+                            {formatINR(entry.advanceAmount)}
+                          </span>
+                        </div>
+                        <div className="summary-strip__row">
+                          <span className="summary-strip__label">Samaan</span>
+                          <span className="summary-strip__value">
+                            {formatINR(entry.materialCost)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {entry.skills.length > 0 ? (
+                        <div className="action-row">
+                          {entry.skills.map((s) => (
+                            <span key={s} className="skill-pill">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <p className="field-help">{entry.hoursWorked} ghante kaam</p>
+                    </div>
+                  </details>
                 </article>
               ))}
             </div>
@@ -224,9 +230,9 @@ export default async function PublicPassportPage({
         <footer className="well-panel--warn well-panel section-stack">
           <p className="field-help">
             <ShieldAlert size={16} aria-hidden="true" className="inline-icon" />
-            <strong>{passport.selfReportedLabel}:</strong> Generated from worker-recorded entries
-            on {formatDateDisplayIST(passport.generatedAt)}. Private phone numbers, UPI IDs, and
-            raw voice transcripts are omitted from public views.
+            <strong>{passport.selfReportedLabel}:</strong> Yeh kaamgar ka khud ka likha hisaab hai
+            (tarikh {formatDateDisplayIST(passport.generatedAt)}). Phone number, UPI ID aur boli
+            gayi baatein yahan nahi dikhayi jaati.
           </p>
         </footer>
       </main>
